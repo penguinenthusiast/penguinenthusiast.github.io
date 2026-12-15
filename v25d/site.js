@@ -7,34 +7,31 @@ import { SPIRITS } from '../shared/site.js';
 import { PROJECTS, PLACES, placeOf } from './projects.js';
 import { PLACE_SCENES, slotSide } from './places.js';
 
-const pad = (n) => String(n).padStart(2, '0');
+import { profile, icon, pad, linksFor, installJournal, noteFor } from './journal.js';
 
-// The text is brushed into the scene in sumi ink (ink.js + ink.css): no boxes, an ink wash soaked into the
-// painting behind each block, a spirit sigil per project, and threads to what the words are about. ink.js plugs
-// in through four hooks: init(ctx) once, view(ctx) after every change of place, panel(el, {d, o, rect}, ctx) to
-// move and fade a block itself (return true), and frame(ctx, dt) after each render. ctx is lookCtx below.
-
-const TEMPLATE = (version) => `
+const TEMPLATE = () => `
 <header class="bar">
-  <a class="name" href="#top">[YOUR NAME]</a>
+  <a class="name" href="#top" aria-label="Micaela Montinola, home"><img src="crest.svg" alt=""><span>Portfolio Lab</span></a>
   <nav aria-label="Sections" class="map-nav"><a href="#work">Work</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
-  <a class="chip back" href="#work" aria-label="Back to the bridge" hidden><svg viewBox="0 0 20 20" aria-hidden="true" width="16" height="16"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="long">Back to the bridge</span><span class="short">Bridge</span></a>
-  <span class="chip tokens" aria-live="polite"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#f6bf4e"/><circle cx="10" cy="10" r="4" fill="#12102b"/></svg><span id="tokenCount">0</span>/7<span class="lbl">&nbsp;bath tokens</span></span>
-  <button class="chip" id="quiet" type="button" aria-pressed="false">Quiet mode</button>
+  <a class="back" href="#work" aria-label="Back to the bridge" hidden>${icon('back')}<span>Bridge</span></a>
+  <button class="index-trigger" data-journal="index" aria-haspopup="dialog">${icon('book')} <span>Project index</span></button>
+  <button class="tokens" data-journal="tokens" aria-haspopup="dialog" aria-label="View bath tokens">${icon('coin')}<span aria-live="polite"><span id="tokenCount">0</span> / 7</span></button>
+  <button id="quiet" type="button" aria-pressed="false" aria-label="Quiet mode"></button>
 </header>
 <main id="map">
   <section class="hero" id="top" data-stop>
-    <div class="eyebrow">Biotech and AI · ${version} prototype</div>
-    <h1>[YOUR NAME]</h1>
-    <p>I build software that helps scientists research cancer and new medicines, and I test whether the AI inside it really helps.</p>
-    <div class="ctas"><a class="btn primary" href="#work">See the work</a><a class="btn ghost" href="#contact">Get in touch</a></div>
-    <div class="hint">Scroll to cross the lake. Tap a spirit to collect its token; follow a floating light to step inside.</div>
+    <div class="eyebrow"><i></i>Biotech &amp; AI research</div>
+    <h1>Micaela<br>Montinola<span class="stamp" aria-hidden="true"><img src="crest.svg" alt=""></span></h1>
+    <p>I build software for cancer research and test where AI helps, where it fails, and when to leave it out.</p>
+    <div class="ctas"><a class="btn primary" href="#work">Explore my work ${icon('arrow')}</a><a class="btn ghost" href="#contact">Get in touch ${icon('diagonal')}</a></div>
+    <div class="hint"><a href="#work">${icon('down')} Scroll to cross the lake</a><span>Tap a spirit to collect a token</span></div>
   </section>
   <section class="bridge" id="work" data-stop>
     <article class="panel">
+      <div class="kicker">Selected work · 01–04</div>
       <h2>The lantern bridge</h2>
-      <p>${PROJECTS.length} tools I built for cancer and drug research. Each one helps researchers answer a question faster, and each was tested honestly, including whether the AI in it actually helped. Walk the bridge: every lantern leads to its own corner of the lake. The bathhouse has doors of its own, too.</p>
-      <nav class="all-projects" aria-label="All projects">${PROJECTS.map((p) => `<a href="#/work/${p.key}" data-key="${p.key}" style="--c: ${p.color}">${p.title}</a>`).join('')}</nav>
+      <p>Each lantern holds a research question. Open one to see what I built and what the tests showed.</p>
+      <nav class="all-projects" aria-label="All projects">${PROJECTS.map((p) => `<a href="#/work/${p.key}" data-key="${p.key}" style="--c:${p.color}"><span>${p.title}<small>${p.finding}</small></span>${icon('arrow')}</a>`).join('')}</nav>
     </article>
   </section>
   ${PROJECTS.map((p, i) => `
@@ -43,88 +40,93 @@ const TEMPLATE = (version) => `
       <span class="n">Lantern ${pad(i + 1)} · ${p.field}</span>
       <b>${p.title}</b>
       <span class="line">${p.line}</span>
-      <span class="where"><span class="dot"></span>${PLACES[placeOf(p)].name}</span>
-      <span class="go">Enter <span aria-hidden="true">›</span></span>
+      <span class="finding">${p.finding}</span>
+      <span class="go">Visit ${PLACES[placeOf(p)].name.replace(/^The /,'the ')} ${icon('arrow')}</span>
     </a>
   </section>`).join('')}
   <section class="about" id="about" data-stop>
     <article class="panel">
-      <h2>About</h2>
-      <p>[A FEW SENTENCES ABOUT YOU: background, what you are looking for.]</p>
-      <ul>
-        <li><b>Toolkit:</b> Python · RDKit · FastAPI · React · survival analysis</li>
-        <li><b>Method:</b> every plan approved before code, every result held out, pre-registered, or both</li>
-        <li><b>[YOUR SKILLS]</b></li>
-      </ul>
+      <div class="kicker">About me</div>
+      <h2>How I work</h2>
+      <p>I’m Micaela. I turn questions from cancer biology into software that researchers can check for themselves.</p>
+      <p>I set the test before building the model, keep unseen cases for evaluation, and publish the mistakes alongside the results. Sometimes the simplest tool wins.</p>
+      <div class="skills">Python · RDKit · FastAPI · React · Survival analysis</div>
+      <div class="links"><a href="../../docs/index.html">Read the original research portfolio ${icon('diagonal')}</a></div>
     </article>
   </section>
   <section class="contact" id="contact" data-stop>
     <article class="panel">
+      <div class="kicker">Contact · Micaela Montinola</div>
       <h2>Send a lantern</h2>
-      <p>[ONE LINE ON WHAT YOU ARE OPEN TO]</p>
-      <div class="links"><a href="#">[YOUR EMAIL]</a><a href="#">[YOUR GITHUB]</a><a href="#">[YOUR LINKEDIN]</a><a href="#">[RÉSUMÉ PDF]</a></div>
+      <p>Have a question about a project or an idea for a research tool? I’d love to hear from you.</p>
+      <a class="mail" href="mailto:${profile.email}">${profile.email} ${icon('diagonal')}</a>
+      <div class="links"><a href="${profile.github}">GitHub ${icon('diagonal')}</a><a href="${profile.linkedin}">LinkedIn ${icon('diagonal')}</a><a href="#top">Back to the lake ↑</a></div>
     </article>
   </section>
 </main>
 <main id="place" class="place" hidden></main>
-<footer class="foot">Art generated with Nano Banana 3 and painted over in code. <a href="../">Compare prototypes</a></footer>`;
+<nav class="chapters" aria-label="Project sections" hidden>${['Overview','Result','Numbers','Sources'].map((label,i)=>`<button data-step="${i}">${label}</button>`).join('')}</nav>
+<footer class="foot">Micaela Montinola · Original bathhouse artwork made with Nano Banana 3</footer>`;
 
-// One project's place: arrive, the answer, the numbers one at a time, then the ways out.
 const PLACE = (p, i) => {
   const next = PROJECTS[(i + 1) % PROJECTS.length];
-  const side = PLACE_SCENES[placeOf(p)]?.panel === 'left' ? 'left' : 'right';   // the text sits clear of the place's centrepiece
-  // each part's one-line analogy to the picture, where the place tells one (see story in places.js)
+  const side = PLACE_SCENES[placeOf(p)]?.panel === 'left' ? 'left' : 'right';
   const story = PLACE_SCENES[placeOf(p)]?.story ?? {};
-  const say = (s) => s?.say ? `<p class="analogy">${s.say}</p>` : '';
+  const say = s => s?.say ? `<p class="analogy">${s.say}</p>` : '';
   return `
   <section class="pstep arrive ${side}" data-stop>
     <article class="panel">
       <div class="kicker">Lantern ${pad(i + 1)} · ${p.field}</div>
       <h2 id="place-title" tabindex="-1">${p.title}</h2>
-      <p class="lede">${p.line}</p>
-      ${say(story.arrive)}
-      <h3>What it does</h3>
-      <p>${p.what}</p>
-      <h3>Why it helps</h3>
-      <p>${p.helps}</p>
-      <p class="where"><span class="dot" style="--c: ${p.color}"></span>${PLACES[placeOf(p)].name}</p>
+      <p class="lede">${p.what}</p>
+      <p class="finding">${p.finding}</p>
+      <div class="links">${linksFor(p)}</div>
     </article>
   </section>
   <section class="pstep ${side}" data-stop>
-    <article class="panel"><div class="kicker">What testing showed</div>${say(story.verdict)}<p class="verdict">${p.verdict}</p><p class="more">${p.verdictMore}</p></article>
+    <article class="panel"><div class="kicker">${p.title} · What testing showed</div><p class="verdict">${p.verdict}</p><p class="more">${p.verdictMore}</p>${say(story.verdict)}</article>
   </section>
   <section class="pstep numbers ${side}" data-stop aria-label="Key numbers">
-    ${p.metrics.map(([b, s, why], k) => `<article class="panel metric"><div class="kicker">Number ${k + 1} of ${p.metrics.length}</div>${say(story.numbers?.[k])}<b>${b}</b><span class="what">${s}</span><p class="why">${why}</p></article>`).join('')}
+    ${p.metrics.map(([b, s, why], k) => `<article class="panel metric"><div class="kicker">${p.title} · Number ${k + 1} of ${p.metrics.length}</div><b>${b}</b><span class="what">${s}</span><p class="why">${why}</p>${say(story.numbers?.[k])}</article>`).join('')}
   </section>
   <section class="pstep leave ${side}" data-stop>
     <article class="panel">
-      <div class="links"><a href="${p.href}">Read the case study</a>${p.repo ? `<a href="${p.repo}">Repository</a>` : '<a href="#" aria-disabled="true">[REPOSITORY LINK]</a>'}</div>
+      <div class="kicker">${p.title} · Sources</div>
+      <h2>See the evidence</h2>
+      <div class="links">${linksFor(p)}</div>
       <div class="ways">
-        <a class="btn primary" href="#/work/${next.key}">Next lantern: ${next.title}</a>
+        <a class="btn primary" href="#/work/${next.key}">Next · ${next.title} ${icon('arrow')}</a>
         <a class="btn ghost to-bridge" href="#work">Back to the bridge</a>
       </div>
     </article>
   </section>`;
 };
-
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const routeOf = (hash) => {
   const m = /^#\/work\/([\w-]+)$/.exec(hash || '');
   return m && PROJECTS.some((p) => p.key === m[1]) ? m[1] : 'map';
 };
 
-export async function startSite(createScene, { version }) {
+export async function startSite(createScene) {
   history.scrollRestoration = 'manual';
   const site = document.getElementById('site');
-  site.innerHTML = TEMPLATE(version);
+  site.innerHTML = TEMPLATE();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const map = document.getElementById('map'), place = document.getElementById('place');
   const backChip = site.querySelector('.bar .back'), mapNav = site.querySelector('.map-nav');
+  const chapters = site.querySelector('.chapters');
   const mist = document.createElement('div'); mist.className = 'mist'; document.body.append(mist);
   const look = ink;
   document.body.classList.add('ink');
 
   const state = { stop: 0, stopTarget: 0, px: 0, py: 0, pxT: 0, pyT: 0, time: 0, quiet: reduce, found: new Set(), view: 'map', steam: 0 };
+  try {
+    const ids = JSON.parse(localStorage.getItem('bathhouse.tokens') || '[]');
+    if (Array.isArray(ids)) for (const s of SPIRITS) if (ids.includes(s.id)) state.found.add(s.id);
+  } catch { /* Private browsing still supports this visit. */ }
+  const count = document.getElementById('tokenCount');
+  count.textContent = state.found.size;
+  const journal = installJournal(site, SPIRITS, state.found);
   const api = {
     get stop() { return state.stop; },
     get view() { return state.view; },
@@ -141,7 +143,12 @@ export async function startSite(createScene, { version }) {
 
   // Quiet mode: freezes ambient motion and inertia. On by default with reduced motion.
   const quietBtn = document.getElementById('quiet');
-  const syncQuiet = () => { quietBtn.setAttribute('aria-pressed', String(state.quiet)); quietBtn.textContent = state.quiet ? 'Wake the spirits' : 'Quiet mode'; };
+  const syncQuiet = () => {
+    quietBtn.setAttribute('aria-pressed', String(state.quiet));
+    quietBtn.title = state.quiet ? 'Resume motion' : 'Quiet mode';
+    quietBtn.innerHTML = icon(state.quiet ? 'sun' : 'moon') + '<span>' + quietBtn.title + '</span>';
+    document.documentElement.classList.toggle('quiet', state.quiet);
+  };
   quietBtn.addEventListener('click', () => { state.quiet = !state.quiet; syncQuiet(); });
   syncQuiet();
 
@@ -162,9 +169,10 @@ export async function startSite(createScene, { version }) {
     const s = SPIRITS.find((x) => x.id === id); if (!s) return;
     const first = !state.found.has(id);
     state.found.add(id);
-    document.getElementById('tokenCount').textContent = state.found.size;
-    const n = SPIRITS.indexOf(s) + 1;
-    bubble.innerHTML = `${s.line}<small>${first ? `Token ${n} of 7 · [A SHORT NOTE YOU WRITE]` : `${s.name} · token already found`}</small>`;
+    count.textContent = state.found.size;
+    try { localStorage.setItem('bathhouse.tokens', JSON.stringify([...state.found])); } catch { /* Session only. */ }
+    const n = state.found.size;
+    bubble.innerHTML = `${s.line}<small>${first ? `Token ${n} of 7 · ${noteFor(id)}` : `${noteFor(id)}`}</small>`;
     bubbleFor = id; bubbleUntil = performance.now() + 4500;
     scene?.react(id);
   }
@@ -192,14 +200,14 @@ export async function startSite(createScene, { version }) {
 
   // --- Routes ------------------------------------------------------------------------------------
   // The map remembers where you were, so Back lands you on the lantern you left from.
-  let mapScroll = null, leftFrom = null, cameFrom = null, busy = Promise.resolve();
+  let mapScroll = null, leftFrom = null, busy = Promise.resolve();
   const lanternLink = (key) => map.querySelector(`.lantern-card[data-key="${key}"]`);
   // Steam rises over the screen, the view changes behind it, and it clears. With reduced motion or
   // Quiet mode it is a plain quick fade instead.
   const fade = (on) => new Promise((res) => {
-    if (reduce || state.quiet) { state.steam = 0; mist.style.transition = 'opacity .2s'; mist.classList.toggle('on', on); return setTimeout(res, 200); }
+    if (state.quiet) { state.steam = 0; mist.style.transition = 'opacity .2s'; mist.classList.toggle('on', on); return setTimeout(res, 200); }
     mist.classList.remove('on');
-    const from = state.steam, to = on ? 1 : 0, dur = on ? 750 : 1100, t0 = performance.now();
+    const from = state.steam, to = on ? 1 : 0, dur = on ? 520 : 780, t0 = performance.now();
     const step = (now) => {
       const k = Math.min(1, (now - t0) / dur), e = on ? k * k * (3 - 2 * k) : 1 - (1 - k) * (1 - k);
       state.steam = from + (to - from) * e;
@@ -243,11 +251,11 @@ export async function startSite(createScene, { version }) {
       const target = location.hash && location.hash !== '#work' ? document.getElementById(location.hash.slice(1)) : null;
       const link = from !== 'map' ? lanternLink(from) : null;
       // coming back from a place lands on its lantern; otherwise go to the anchor the address names
-      if (link) { const sec = link.closest('section'); jumpTo(from === leftFrom && mapScroll != null ? mapScroll : sec.offsetTop + sec.offsetHeight / 2 - innerHeight / 2); }
-      else if (target) jumpTo(target.offsetTop);
+      if (target) jumpTo(target.offsetTop);
+      else if (link) { const sec = link.closest('section'); jumpTo(from === leftFrom && mapScroll != null ? mapScroll : sec.offsetTop + sec.offsetHeight / 2 - innerHeight / 2); }
       else jumpTo(document.getElementById('work').offsetTop);
-      link?.focus({ preventScroll: true });
-      document.title = `[YOUR NAME] · ${version} prototype`;
+      if (!target) link?.focus({ preventScroll: true });
+      document.title = `${profile.name} · Biotech & AI research`;
     } else {
       const i = PROJECTS.findIndex((p) => p.key === route), p = PROJECTS[i];
       place.innerHTML = PLACE(p, i); place.hidden = false; map.hidden = true;
@@ -255,46 +263,72 @@ export async function startSite(createScene, { version }) {
       backChip.hidden = false; mapNav.hidden = true;
       state.view = route; collect(); jumpTo(0);
       place.querySelector('#place-title').focus({ preventScroll: true });
-      document.title = `${p.title} · [YOUR NAME]`;
+      document.title = `${p.title} · ${profile.name}`;
     }
+    chapters.hidden = state.view === 'map';
+    bubbleFor = null; bubble.style.opacity = '0';
     document.body.classList.toggle('in-place', state.view !== 'map');
     try { look?.view?.(lookCtx); collect(); } catch (e) { console.error('look view failed', e); }
     try { await scene?.setView?.(state.view); } catch (e) { console.error('place failed to load', e); }
-    if (animate) await fade(false);
+    if (animate) { await fade(false); invalidate(); }
   }
   function scrollToAnchor() {
     const el = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
-    if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+    if (el) el.scrollIntoView({ behavior: state.quiet ? 'instant' : 'smooth' });
   }
   const go = (route, opts) => (busy = busy.then(() => show(route, opts)));
   addEventListener('hashchange', () => go(routeOf(location.hash)));
 
-  // Back to the bridge: the button, the bar's chip and Esc. If the place was opened from the map,
-  // this steps back through history, so the browser's own Back and this button agree.
+  // Bridge controls always lead to the matching lantern. Browser Back restores the entry point.
   const toBridge = () => {
     if (state.view === 'map') return;
-    if (cameFrom === 'map') history.back();
-    else { history.pushState(null, '', '#work'); go('map'); }
+    history.pushState(null, '', '#work');
+    mapScroll = null;
+    go('map');
   };
   // The scene's lanterns and clickable scenery come through here too.
-  function open(key) { cameFrom = state.view; if (state.view === 'map') scene?.launch?.(key); location.hash = `#/work/${key}`; }
+  function open(key) { if (state.view === 'map') scene?.launch?.(key); location.hash = `#/work/${key}`; }
   function act(spot) {
     if (spot.to === 'map') return toBridge();
     const step = /^step:(\d+)$/.exec(spot.to || '');
     // centre the step's first panel, not the whole step: the numbers step is three panels tall, and its middle is number 2
-    if (step) { const el = place.querySelectorAll('[data-stop]')[+step[1]]; (el?.querySelector('.panel') ?? el)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); return; }
+    if (step) {
+      const section = stops[+step[1]];
+      const el = section?.querySelectorAll('.panel')[spot.metric ?? 0] ?? section;
+      if (+step[1] === 0) scrollTo({ top: 0, behavior: state.quiet ? 'instant' : 'smooth' });
+      else el?.scrollIntoView({ behavior: state.quiet ? 'instant' : 'smooth', block: 'center' });
+      return;
+    }
     open(spot.to);
   }
+  chapters.addEventListener('click', e => {
+    const b = e.target.closest('[data-step]');
+    if (b) act({ to: 'step:' + b.dataset.step });
+  });
+  journal.addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (!a) return;
+    if (a.hash && a.hash === location.hash) scrollTo({top: state.view === 'map' ? document.querySelector(a.hash)?.offsetTop ?? 0 : 0, behavior: state.quiet ? 'instant' : 'smooth'});
+  });
   site.addEventListener('click', (e) => {
     const a = e.target.closest('a'); if (!a) return;
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (a.matches('.to-bridge, .bar .back')) { e.preventDefault(); toBridge(); return; }
     const href = a.getAttribute('href') || '';
-    if (href.startsWith('#/work/')) { cameFrom = state.view; if (state.view === 'map') scene?.launch?.(href.slice(7)); }
+    if (href.startsWith('#/work/') && state.view === 'map') scene?.launch?.(href.slice(7));
   });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.view !== 'map') toBridge(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !journal.open && state.view !== 'map') toBridge(); });
 
   state.view = 'map'; collect();
-  scene = await createScene(document.getElementById('scene'), api);
+  try { scene = await createScene(document.getElementById('scene'), api); }
+  catch (err) {
+    console.warn('Opening the illustrated reading view', err);
+    document.body.classList.add('still');
+    state.quiet = true; syncQuiet();
+    quietBtn.hidden = true; site.querySelector('.tokens').hidden = true;
+    keys.hidden = true;
+    scene = { render() {}, project() { return null; } };
+  }
   try { look?.init?.(lookCtx); } catch (e) { console.error('look init failed', e); }
   await show(routeOf(location.hash), { animate: false, initial: true });
   if (state.view === 'map' && location.hash.length > 1) scrollToAnchor();
@@ -305,13 +339,34 @@ export async function startSite(createScene, { version }) {
   if (startStop !== null && stops[+startStop]) { const el = stops[+startStop], t = el.querySelector('.panel') ?? el; const r = t.getBoundingClientRect(); jumpTo(scrollY + r.top + r.height / 2 - innerHeight / 2); }
   document.getElementById('veil')?.classList.add('gone');
 
-  let last = performance.now();
+  // Let the fixed painting rest in quiet mode. Refresh for scrolling, input and delayed assets.
+  let last = performance.now(), redrawUntil = last + 1500;
+  const invalidate = () => { redrawUntil = performance.now() + 750; };
+  for (const evt of ['scroll','resize','pointermove','click','keydown','hashchange','visibilitychange'])
+    addEventListener(evt, invalidate, { passive: true });
+  document.fonts?.addEventListener('loadingdone', invalidate);
+  journal.addEventListener('close', invalidate);
   const frame = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (journal.open || document.hidden) { requestAnimationFrame(frame); return; }
+    if (state.quiet && now > redrawUntil && !bubbleFor && !mist.classList.contains('on') && state.steam === 0) {
+      requestAnimationFrame(frame);
+      return;
+    }
     if (!state.quiet) state.time += dt;
+    if (!chapters.hidden) {
+      const y = scrollY + innerHeight * 0.5;
+      let active = 0;
+      for (let i = 1; i < stops.length; i++) if (stops[i].offsetTop <= y) active = i;
+      if (chapters.dataset.active !== String(active)) {
+        chapters.dataset.active = String(active);
+        [...chapters.children].forEach((b,i) => i === active ? b.setAttribute('aria-current','step') : b.removeAttribute('aria-current'));
+      }
+    }
     state.stopTarget = stopFromScroll();
     const k = state.quiet ? 1 : 1 - Math.exp(-dt * 3.2); // inertia
     state.stop += (state.stopTarget - state.stop) * k;
+    if (state.view === 'map') document.body.style.setProperty('--entry-shade', clamp(1 - state.stop * 1.8, 0, 1).toFixed(3));
     const kp = state.quiet ? 0 : 1 - Math.exp(-dt * 2.5);
     state.px += (state.pxT - state.px) * kp; state.py += (state.pyT - state.py) * kp;
 
@@ -335,12 +390,21 @@ export async function startSite(createScene, { version }) {
 
     if (bubbleFor) {
       const p = scene.project(bubbleFor);
-      const show = now < bubbleUntil && p && p.visible;
+      const show = now < bubbleUntil;
       bubble.style.opacity = show ? '1' : '0';
-      if (p) { bubble.style.left = clamp(p.x, 130, innerWidth - 130) + 'px'; bubble.style.top = clamp(p.y, 120, innerHeight) + 'px'; }
+      const onScreen = p?.visible && p.x > 0 && p.x < innerWidth && p.y > 0 && p.y < innerHeight;
+      bubble.style.left = clamp(onScreen ? p.x : innerWidth / 2, 130, innerWidth - 130) + 'px';
+      bubble.style.top = clamp(onScreen ? p.y : innerHeight - 80, bubble.offsetHeight + 90, innerHeight - 8) + 'px';
       if (now > bubbleUntil + 400) bubbleFor = null;
     }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+  const initialPanel = new URLSearchParams(location.search).get('open');
+  if (initialPanel === 'index' || (initialPanel === 'tokens' && !keys.hidden)) {
+    const clean = new URL(location.href);
+    clean.searchParams.delete('open');
+    history.replaceState(null, '', clean);
+    requestAnimationFrame(() => site.querySelector('[data-journal="' + initialPanel + '"]').click());
+  }
 }

@@ -31,7 +31,7 @@ const craneVertex = /* glsl */`
         float s = mix(0.42, stroke(beat - reach * 1.1 - (part < 1.0 ? 0.25 : 0.0)), amp);   // gliding: held a little raised
         im.y = py - h * s;
         im.x -= (1.0 - s) * 0.035 * reach;                                                  // tips reach forward on the downstroke
-        vUnder = smoothstep(0.15, -0.3, s);
+        vUnder = 1.0 - smoothstep(-0.3, 0.15, s);
       }
     } else {
       float legs = smoothstep(0.66, 0.78, im.x) * smoothstep(0.66, 0.72, im.y);

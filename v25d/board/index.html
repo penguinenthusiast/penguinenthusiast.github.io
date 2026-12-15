@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bathhouse · Micaela Montinola’s design board</title>
+<link rel="icon" href="../crest.svg">
+<link rel="stylesheet" href="board.css">
+</head>
+<body>
+<header>
+  <div class="brand"><img src="../crest.svg" alt=""><div>Bathhouse<span>Portfolio design board</span></div></div>
+  <nav aria-label="Design sheets">
+    <button data-view="flow" aria-pressed="true">Journey</button>
+    <button data-view="review" data-short="Compare"><span>Before &amp; after</span></button>
+    <button data-view="rooms" data-short="Rooms"><span>Research rooms</span></button>
+    <button data-view="mobile">Mobile</button>
+    <button data-view="life" data-short="Motion"><span>Spirits &amp; motion</span></button>
+  </nav>
+  <a class="launch" href="../" target="_blank" rel="noopener">Open portfolio ↗</a>
+</header>
+<main id="viewport" aria-label="Scrollable design canvas" tabindex="0">
+  <div id="bounds"><section id="artboard" aria-live="polite"></section></div>
+</main>
+<footer>
+  <span id="page"></span>
+  <span class="help">Drag the canvas to pan · Select a frame to inspect</span>
+  <div class="zoom"><button id="minus" aria-label="Zoom out">−</button><output id="scale"></output><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
+</footer>
+<dialog id="lightbox"><form method="dialog"><button aria-label="Close preview">×</button></form><img alt=""><div class="caption"></div></dialog>
+<script src="board.js"></script>
+</body>
+</html>

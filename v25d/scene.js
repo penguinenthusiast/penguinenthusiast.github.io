@@ -61,7 +61,7 @@ const NOISE = /* glsl */`
 
 // A grid mesh over the painting (extended past its edges, which clamp) with a depth for every vertex.
 function depthMesh(nx, ny, depthFn, material) {
-  const u0 = -0.18, u1 = 1.18, v0 = -0.14, v1 = 1.3;
+  const u0 = -0.18, u1 = 1.18, v0 = -0.45, v1 = 1.3;
   const pos = [], iuv = [], idx = [];
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
     const u = u0 + (u1 - u0) * i / nx, v = v0 + (v1 - v0) * j / ny;
@@ -130,7 +130,7 @@ export async function createScene(canvas, api) {
       ${WAVE}
       // past the painting's edges, mirror it rather than stretch the last pixels into streaks
       float mir(float x) { x = abs(x); return clamp(x > 1.0 ? 2.0 - x : x, 0.001, 0.999); }
-      vec2 tx(vec2 i) { return vec2(mir(i.x), 1.0 - mir(i.y)); }
+      vec2 tx(vec2 i) { return vec2(mir(i.x), 1.0 - mir(i.y < 0.0 ? -0.64 * i.y : i.y)); }
       void main() {
         vec2 i = vI; float t = time;
         vec4 m = texture2D(mask, tx(i));
@@ -224,6 +224,8 @@ export async function createScene(canvas, api) {
         i.x += sin(i.y * 34.0 - time * 1.6) * 0.005 * smoke * (1.0 - i.y / 0.15);
         vec4 c = texture2D(map, vec2(clamp(i.x, 0.0, 1.0), 1.0 - clamp(i.y, 0.0, 1.0)));
         if (i.x < 0.0 || i.x > 1.0 || i.y < 0.0 || i.y > 1.0) c.a = 0.0;
+        // Above the upper roof, dissolve the edge of the painted smoke into the sky.
+        c.a *= smoothstep(0.0, 0.047, i.y);
         // the water laps at the stone: a moving, wavy waterline, wet dark stone and caustic light just above it
         float base = texture2D(baseTex, vec2(clamp(vI.x, 0.0, 1.0), 0.5)).r;
         float hasH = step(0.66, base), above = base - vI.y, w = waveAt(vI.x, time);
@@ -369,7 +371,7 @@ export async function createScene(canvas, api) {
           float down = 1.0 - vU.y;                                   // 0 at the lantern, 1 at the tip
           float x = vU.x - 0.5 - sin(down * 5.0 - time * 2.2 + phase) * 0.18 * down;
           float w = 0.004 + 0.016 * (1.0 - down);
-          float a = exp(-x * x / w) * pow(1.0 - down, 0.9) * smoothstep(0.0, 0.06, vU.y) * smoothstep(1.0, 0.9, vU.y + 0.02);
+          float a = exp(-x * x / w) * pow(1.0 - down, 0.9) * smoothstep(0.0, 0.06, vU.y) * (1.0 - smoothstep(0.9, 1.0, vU.y + 0.02));
           a *= 0.8 + 0.2 * sin(time * 3.0 + phase - down * 8.0) + 0.3 * lit;
           float core = exp(-x * x / (w * 0.18)) * (1.0 - down);        // a bright thread down the middle
           // painted, not added: light added onto the lamplit planks would just vanish into them
@@ -389,9 +391,9 @@ export async function createScene(canvas, api) {
           float y = vU.y / tall; if (y > 1.0) discard;
           float x = vU.x - 0.5 - sin(y * 4.0 - time * 4.5 + phase) * 0.07 * y;
           float r = 0.34 * pow(1.0 - y, 0.85) * (0.45 + 0.55 * smoothstep(0.0, 0.35, y));
-          float a = smoothstep(r, r * 0.5, abs(x)) * smoothstep(0.0, 0.16, y);
+          float a = (1.0 - smoothstep(r * 0.5, max(r, 0.0001), abs(x))) * smoothstep(0.0, 0.16, y);
           if (a < 0.01) discard;
-          float core = smoothstep(r * 0.55, 0.0, abs(x)) * (1.0 - smoothstep(0.2, 0.75, y));
+          float core = (1.0 - smoothstep(0.0, max(r * 0.55, 0.0001), abs(x))) * (1.0 - smoothstep(0.2, 0.75, y));
           vec3 c = mix(color * 1.1, vec3(1.0, 0.97, 0.86), core * 0.85);
           gl_FragColor = vec4(c, a * 0.95); ${OUT}
         }`,
@@ -422,7 +424,7 @@ export async function createScene(canvas, api) {
       void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vA = fade; vC = tint; gl_PointSize = size * (0.5 + fade * 0.7) / -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: /* glsl */`
       varying float vA; varying vec3 vC;
-      void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.05, d); a *= a; float core = smoothstep(0.16, 0.02, d);
+      void main() { float d = length(gl_PointCoord - 0.5); float a = (1.0 - smoothstep(0.05, 0.5, d)); a *= a; float core = (1.0 - smoothstep(0.02, 0.16, d));
         gl_FragColor = vec4(mix(vC, vec3(1.0, 0.98, 0.9), core), min(1.0, (a * 0.7 + core) * vA)); ${OUT} }`,
     transparent: true, depthWrite: false,
   });
@@ -446,6 +448,7 @@ export async function createScene(canvas, api) {
   });
 
   // --- Characters -------------------------------------------------------------------------------
+  // A low soft contact shadow lets the feet meet the painted planks and stone.
   const cast = {};
   Object.entries(CAST).forEach(([id, c], k) => {
     const d = c.depth ?? floorDepth(c.v);
@@ -458,6 +461,17 @@ export async function createScene(canvas, api) {
     const hit = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.8).translate(0, 0.45, 0), new THREE.MeshBasicMaterial({ visible: false }));
     hit.userData.id = id; mesh.add(hit);
     const halo = glowSprite(0x9ee6ff, size * 1.5, 0); halo.position.copy(home).add(new THREE.Vector3(0, size * 0.45, -0.05)); halo.renderOrder = mesh.renderOrder - 1;
+    if (c.mode === MODES.stand) {
+      const contact = new THREE.Mesh(new THREE.PlaneGeometry(size * 0.86, size * 0.16),
+        new THREE.ShaderMaterial({
+          vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+          fragmentShader: 'varying vec2 vU; void main(){ vec2 q = (vU - .5) * 2.; gl_FragColor = vec4(.035,.024,.09, .46 * pow(max(0., 1. - dot(q,q)), 2.)); }',
+          transparent: true, depthWrite: false,
+        }));
+      contact.position.copy(home); contact.position.y += size * 0.063;
+      contact.renderOrder = mesh.renderOrder - 0.5;
+      scene.add(contact);
+    }
     scene.add(halo, mesh);
     cast[id] = { mesh, home, size, tapped: -10, d, halo, blink: blinker(k / 7), lean: 0 };
     // eyes-closed frame, swapped in only inside the box around the eyes
@@ -524,7 +538,7 @@ export async function createScene(canvas, api) {
         // round the body: lit along the back, falling off toward the flanks
         float round = mix(0.68, 1.08, pow(1.0 - clamp(across / 0.42, 0.0, 1.0), 0.8));
         c.rgb *= mix(1.0, round, body);
-        float back = exp(-pow((vU.x - 0.5) / 0.05, 2.0)) * smoothstep(0.2, 0.35, vU.y) * smoothstep(0.92, 0.75, vU.y);
+        float back = exp(-pow((vU.x - 0.5) / 0.05, 2.0)) * smoothstep(0.2, 0.35, vU.y) * (1.0 - smoothstep(0.75, 0.92, vU.y));
         c.rgb += back * 0.12 * vec3(0.9, 0.96, 1.0);
         // fins and tail are thin: paler and see-through
         float fin = max(1.0 - body, tail * 0.8);
@@ -560,6 +574,29 @@ export async function createScene(canvas, api) {
   // toward the camera: it swims in (x, w), where one unit of w looks as long on screen as TILT units of x.
   const TILT = 0.55, wPerD = (d) => 14.4 * T / (d * TILT);
   const SEG = 32;
+  const projectedHeading = (x, d, th) => Math.atan2(Math.sin(th), Math.cos(th) - x * Math.sin(th) / (d * wPerD(d)));
+  // Quiet mode can hold the opening frame indefinitely. Space the silhouettes in the
+  // painting, including their trailing bodies, even when the heads are at different depths.
+  const starts = [];
+  function startKoi(L) {
+    let best, score = -1;
+    for (let i = 0; i < 48; i++) {
+      const d = 17.5 + Math.random() * 10, u = 0.60 + Math.random() * 0.16;
+      const v = uvOnLake(0, d)[1], x = (u - 0.5) * frameW(d), th = Math.random() * Math.PI * 2;
+      if (!openWater(u, v)) continue;
+      const a = projectedHeading(x, d, th);
+      const line = [0, 0.42, 0.84].map(f => [u - f * L * Math.cos(a) / frameW(d), v + f * L * Math.sin(a) * TILT / frameH(d)]);
+      if (line.some(([s, t]) => t > 0.96 || !waterAt(s, t))) continue;
+      let gap = Infinity;
+      for (const [s, t] of line) for (const [p, q] of starts) gap = Math.min(gap, Math.hypot((s - p) * ASPECT, t - q));
+      if (gap > score) { best = { x, d, th, line }; score = gap; }
+      if (gap > 0.072) break;
+    }
+    if (!best) return { x: 0.17 * frameW(22), d: 22, th: 0 };
+    const { line, ...pose } = best;
+    starts.push(...line);
+    return pose;
+  }
   const koi = [[0, 1.0], [1, 0.85], [2, 0.95], [0, 0.75], [1, 0.7]].map(([type, scale], k) => {
     const tex = koiTex[type], aspect = tex.image.width / tex.image.height;
     const L = 2.3 * scale, W = L * aspect;
@@ -570,9 +607,7 @@ export async function createScene(canvas, api) {
     const mesh = new THREE.Mesh(g, koiMat(tex)); mesh.frustumCulled = false; mesh.renderOrder = 4; scene.add(mesh);
     const shadow = new THREE.Mesh(g, koiShadowMat(tex)); shadow.frustumCulled = false; shadow.renderOrder = 3.9;
     shadow.position.set(0.22 * scale, -0.28 * scale, 0); scene.add(shadow);
-    let d = 17 + Math.random() * 10, u0 = KOI_U[0] + 0.05 + Math.random() * 0.2;
-    for (let tries = 0; tries < 40 && !openWater(u0, uvOnLake(0, d)[1]); tries++) { d = 17 + Math.random() * 10; u0 = KOI_U[0] + 0.05 + Math.random() * 0.2; }   // start in open water
-    return { mesh, shadow, pos, L, W, x: (u0 - 0.5) * frameW(d), d, w: 0, th: Math.random() * 6.28, sp: 0.7, turn: 0, bend: 0, amp: 1, beat: Math.random() * 6, lazy: Math.random() * 6, wander: Math.random() * 100, target: null };
+    return { mesh, shadow, pos, L, W, ...startKoi(L), w: 0, sp: 0.7, turn: 0, bend: 0, amp: 1, beat: Math.random() * 6, lazy: Math.random() * 6, wander: Math.random() * 100, target: null };
   });
   const steerKoi = (K, dt, t) => {
     // wander, stay in the open water right of the boardwalk, keep apart, and come to food
@@ -626,18 +661,22 @@ export async function createScene(canvas, api) {
     K.lazy += dt * 0.7;   // a slow, uneven sway under the beat, so no two strokes look alike
   };
   const spineP = new THREE.Vector3(), spineQ = new THREE.Vector3();
+  const ax = new Float32Array(SEG + 1), ad = new Float32Array(SEG + 1), ang = new Float32Array(SEG);
   const buildKoi = (K) => {
     // A koi swims with its whole body: a soft wave, a little longer than the fish, runs from just behind the
     // head to the tail and grows as it goes, so the head barely moves and the tail sweeps wide. Turning, the whole body curves in one smooth arc. The spine is laid
     // out joint by joint from the head at fixed lengths, so the fish never stretches or kinks.
-    const ds = K.L / SEG, ax = new Float32Array(SEG + 1), ad = new Float32Array(SEG + 1), ang = new Float32Array(SEG);
+    const ds = K.L / SEG;
     const lat = (f) => K.L * (Math.sin(K.beat - f * 5.0) * K.amp * (0.01 + 0.1 * Math.pow(f, 1.6))     // sideways sway of the body at f
       + Math.sin(K.lazy - f * 2.2) * 0.022 * Math.pow(f, 1.3));
+    // Depth travel shifts the projected x of a fish away from the centre of the frame.
+    // Project its tangent into the same plane as the strip, before applying the body wave.
+    const heading = projectedHeading(K.x, K.d, K.th);
     const yaw = Math.sin(K.beat + 0.6) * 0.05 * K.amp;                                                    // the head swings a touch the other way
     ax[0] = K.x; ad[0] = K.w;
     for (let i = 0; i < SEG; i++) {
       const f0 = i / SEG, f1 = (i + 1) / SEG;
-      ang[i] = K.th + yaw - K.bend * (i + 0.5) * ds - Math.atan2(lat(f1) - lat(f0), ds);
+      ang[i] = heading + yaw - K.bend * (i + 0.5) * ds - Math.atan2(lat(f1) - lat(f0), ds);
       ax[i + 1] = ax[i] - Math.cos(ang[i]) * ds; ad[i + 1] = ad[i] - Math.sin(ang[i]) * ds;
     }
     const hw = K.W / 2, y0 = LA * K.d + LB + 0.02;
@@ -659,7 +698,7 @@ export async function createScene(canvas, api) {
       uniform float age; varying vec2 vU;
       void main() {
         float r = length(vU - 0.5) * 2.0, R = age;
-        float a = smoothstep(0.06, 0.0, abs(r - R)) * (1.0 - age) * 0.55 + smoothstep(0.05, 0.0, abs(r - R * 0.6)) * (1.0 - age) * 0.25;
+        float a = (1.0 - smoothstep(0.0, 0.06, abs(r - R))) * (1.0 - age) * 0.55 + (1.0 - smoothstep(0.0, 0.05, abs(r - R * 0.6))) * (1.0 - age) * 0.25;
         gl_FragColor = vec4(vec3(0.75, 0.92, 0.95), a);
         ${OUT}
       }`,
@@ -755,6 +794,9 @@ export async function createScene(canvas, api) {
     const aw = hFrac * viewAspect / ASPECT / z, ah = hFrac / z;
     // narrow screens stack the card over the scene: most cards sit low, so aim high; a lantern's card sits at the top, so put the lantern low
     let u = k.u + (wide ? k.side * aw * 0.22 : 0), v = k.v + (wide ? 0 : ah * (0.12 - 0.34 * k.low));
+    const entrance = 1 - smooth(0, 1, api.stop);
+    u += (wide ? -0.017 : 0.053) * entrance;
+    if (wide) v -= 0.019 * entrance;
     u = Math.min(0.975 - aw / 2, Math.max(aw / 2 + 0.025, u));
     // never show below the painting's bottom edge; on tall screens let the sky run past the top instead
     const vLo = ah / 2 - (wide ? 0 : 0.2), vHi = 0.99 - ah / 2;
@@ -783,6 +825,7 @@ export async function createScene(canvas, api) {
   };
   const preload = (key) => { if (key && key !== 'map') preloadPlace(cfgFor(key), renderer).catch(() => {}); };
   async function setView(view) {
+    label.show(null); hoverSpot = hoverLantern = null; canvas.style.cursor = '';
     if (view === 'map') {
       bridgeLanterns.forEach((L) => { L.launch = null; });
       if (place) { place.dispose(); place = null; placeKey = null; }
@@ -821,7 +864,7 @@ export async function createScene(canvas, api) {
     if (e.target !== canvas) return;
     const h = pickAny(e);
     if (h?.spirit) { api.pick(h.spirit); return; }
-    if (h?.lantern) { h.lantern.launch = performance.now() / 1000; label.show(null); api.open(h.lantern.p.key); return; }
+    if (h?.lantern) { label.show(null); api.open(h.lantern.p.key); return; }
     if (h?.spot) { label.show(null); api.act(h.spot); return; }
     if (api.view !== 'map') return;
     // tapping the water drops a crumb: a ripple, and the nearest koi swim over to it
@@ -875,8 +918,8 @@ export async function createScene(canvas, api) {
     const now = performance.now() / 1000;
     bridgeLanterns.forEach((L, j) => {
       const focus = Math.max(0, 1 - Math.abs(api.stop - (2 + L.k)) * 1.3);
-      L.hover += ((hoverLantern === L.p.key ? 1 : 0) - L.hover) * 0.15;
-      L.lit += (Math.max(focus, L.hover) - L.lit) * 0.1;
+      L.hover += ((hoverLantern === L.p.key ? 1 : 0) - L.hover) * (1 - Math.exp(-dt * 10));
+      L.lit += (Math.max(focus, L.hover) - L.lit) * (1 - Math.exp(-dt * 6));
       L.mesh.material.uniforms.lit.value = L.lit;
       L.glow.material.opacity = (0.26 + 0.2 * L.lit) * (0.92 + 0.08 * Math.sin(t * 5 + L.k));   // lighting up is a gentle lift, not a flare
       L.pool.material.opacity = 0.1 + 0.1 * L.lit;
@@ -988,7 +1031,7 @@ export async function createScene(canvas, api) {
     render,
     setView,
     mapStopCount: MAP_STOPS.length,
-    launch(key) { const L = bridgeLanterns.find((x) => x.p.key === key); if (L && L.launch === null) L.launch = performance.now() / 1000; },
+    launch(key) { const L = bridgeLanterns.find((x) => x.p.key === key); if (!api.quiet && L && L.launch === null) L.launch = performance.now() / 1000; },
     react(id) {
       if (api.view !== 'map') { place?.react(id); return; }
       const c = cast[id]; if (!c) return;

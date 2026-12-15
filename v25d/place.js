@@ -506,7 +506,7 @@ export async function createPlace(renderer, api, cfg) {
     if (x.kind !== 'hop') E.mesh.scale.set(size * E.flip * (2 - (E.breath ?? 1)), size * (1 + tr.pop * 0.06) * (E.breath ?? 1), 1);
     else E.mesh.scale.x *= E.flip;
     if (tr.pop) E.mesh.position.y += tr.pop * 0.07 * size;
-    E.rot = (E.rot ?? 0) + ((live ? rot : 0) - (E.rot ?? 0)) * Math.min(1, dt * 8);
+    E.rot = (E.rot ?? 0) + ((live ? rot : 0) - (E.rot ?? 0)) * (1 - Math.exp(-dt * 8));
     E.mesh.rotation.z = E.rot;
     E.mesh.material.uniforms.opacity.value = op;
     if (E.halo) { E.halo.position.set(E.mesh.position.x, E.mesh.position.y + size * 0.45, E.mesh.position.z - 0.05); E.halo.scale.setScalar(size * 1.8); E.halo.material.opacity = (x.glowStrength ?? 0.25) * op * (E.glowK ?? 1) * (0.85 + 0.15 * Math.sin(t * 2 + ph)); }
@@ -565,7 +565,7 @@ export async function createPlace(renderer, api, cfg) {
     c.mesh.position.copy(p);
     c.flip = tr.sx * (s.facing ?? 1);
     c.mesh.scale.set(size * c.flip * (1 + (1 - sy) * 0.6), size * sy * (1 + tr.pop * 0.06), 1);
-    c.rot += ((live ? rot : 0) - c.rot) * Math.min(1, dt * 8);                 // eased, so nothing snaps
+    c.rot += ((live ? rot : 0) - c.rot) * (1 - Math.exp(-dt * 8));                 // eased, so nothing snaps
     c.mesh.rotation.z = c.rot;
     // behind the cut-out unless the spirit stands nearer than it
     c.mesh.renderOrder = fg && d < fgD ? 72 + Math.round(30 - d) : 40 + Math.min(29, Math.max(0, Math.round(60 - d)));
@@ -590,6 +590,8 @@ export async function createPlace(renderer, api, cfg) {
     const aw = hFrac * viewAspect / ASPECT / k.z, ah = hFrac / k.z;
     let u = k.u + (wide ? k.side * aw * 0.22 : 0), v = k.v + (wide ? 0 : ah * 0.2);   // on a phone the subject sits above the text
     u = Math.min(0.97 - aw / 2, Math.max(aw / 2 + 0.03, u));
+    // Leave clear sky below the navigation around the moon in the first rooftop view.
+    if (wide && cfg.id === 'roof') v -= 0.092 * (1 - smooth(0, 1, api.stop));
     const vLo = ah / 2 + 0.02, vHi = 0.98 - ah / 2; v = vLo > vHi ? 0.5 : Math.min(vHi, Math.max(vLo, v));
     const D = Math.min(FAR, depth(u, Math.max(v + 0.08, H + 0.02)));
     const P = imgToWorld(u, v, D);

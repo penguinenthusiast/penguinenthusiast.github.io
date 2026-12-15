@@ -165,7 +165,7 @@ function setup(el, ctx) {
   const st = { seed: hashStr((el.textContent || '').slice(0, 40) + el.className), css: {}, lay: null, target: null, delay: 0, hero: !!el.parentElement?.classList.contains('hero') };
   if (st.hero) {
     st.delay = { eyebrow: 0, H1: 0.08, P: 0.32, ctas: 0.48, hint: 0.6 }[el.classList[0]] ?? { H1: 0.08, P: 0.32 }[el.tagName] ?? 0.4;
-    st.noWash = el.classList.contains('ctas');   // the buttons carry their own light; a wash here would stain the tanuki
+    st.noWash = true;  // One continuous shaded shoreline keeps the painted spirits clear between lines.
     if (el.tagName === 'H1') wrapInk(el, null);
   }
   // seals: beside each project's title, and on the bridge's list of projects
@@ -312,11 +312,11 @@ function drawBloom(rec, T, fade, calm) {
 const tn = makeNoise(77);
 function drawThread(rec, T, fade, calm) {
   const { rect, st, a, l, o } = rec;
-  if (!st.target) return;
+  if (!st.target || (cw < 700 && rec.el.closest('.arrive'))) return;
   const keep = (1 - l) ** 1.5 * fade * (calm ? o : 1); if (keep < 0.02) return;
   const reach = calm ? 1 : smooth(0.35, 0.95, a), ring = calm ? 1 : smooth(0.72, 1, a);
   if (reach <= 0) return;
-  const t = st.target(); if (!t) return;
+  const t = st.target(); if (!t || (cw < 700 && Math.abs(t.y - rect.top) > ch * 0.34)) return;
   if (t.x < 10 || t.x > cw - 10 || t.y < 60 || t.y > ch - 10) return;
   const pad = 12;
   if (t.x > rect.left - pad && t.x < rect.right + pad && t.y > rect.top - pad && t.y < rect.bottom + pad) return;
@@ -524,7 +524,7 @@ export default {
   panel(el, info, ctx) {
     let st = states.get(el);
     if (!st) { st = setup(el, ctx); states.set(el, st); }
-    const calm = ctx.quiet || ctx.reduce;
+    const calm = ctx.quiet;
     let a, l;
     if (st.hero) { a = calm ? 1 : clamp((entry - 0.35 - st.delay) / 0.9); l = 1 - info.o; }
     else {
@@ -534,9 +534,9 @@ export default {
       if (!calm) a = Math.min(a, clamp((entry - 0.15) / 1.1));
     }
     const r = calm ? 1 : smooth(0.12, 0.8, a);
-    const bodyIn = calm ? 1 : smooth(0.45, 1, a);
+    const bodyIn = calm ? 1 : smooth(0.18, 0.82, a);
     const op = calm ? info.o : clamp(a * 2.4) * (1 - l) ** 1.15;
-    const blur = calm ? 0 : l * 5;
+    const blur = calm ? 0 : l * 1.4;
     const ty = calm ? 0 : st.hero ? -l * 34 : info.d * -28 - l * 18;
     set(el, st, 'opacity', op.toFixed(3));
     set(el, st, 'visibility', op < 0.01 ? 'hidden' : 'visible');
@@ -545,13 +545,13 @@ export default {
     set(el, st, '--l1-r', r.toFixed(3));
     set(el, st, '--l1-b', bodyIn.toFixed(2));
     set(el, st, '--l1-s', smooth(0.8, 1, r).toFixed(2));
-    if (op > 0.005 || l < 1) list.push({ el, st, rect: info.rect, a, l, o: info.o });
+    if (op > 0.005 && !st.hero) list.push({ el, st, rect: info.rect, a, l, o: info.o });
     return true;
   },
 
   frame(ctx, dt) {
     if (!g) return;
-    const calm = ctx.quiet || ctx.reduce;
+    const calm = ctx.quiet;
     if (document.body.dataset.l1calm !== (calm ? '1' : '0')) document.body.dataset.l1calm = calm ? '1' : '0';   // quiet mode stills the CSS motion too
     // the paint-in after arriving runs on the wall clock, so a slow first frame can't stall it
     entry = calm ? 99 : (performance.now() - entryAt) / 1000;
