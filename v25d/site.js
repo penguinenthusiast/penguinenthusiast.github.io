@@ -69,7 +69,7 @@ const TEMPLATE = () => `
   </section>
   <section class="contact" id="contact" data-stop>
     <article class="panel">
-      <figure class="receptionist" aria-hidden="true"><img src="../art/penguin.png" alt="" width="240" height="240" loading="lazy" decoding="async"><img class="blink" src="../art/penguin-blink.png" alt="" width="240" height="240" loading="lazy" decoding="async"></figure>
+      <figure class="receptionist" aria-hidden="true"><span class="ride"><img class="pose" src="../art/penguin.png" alt="" width="270" height="270" loading="lazy" decoding="async"><img class="pose wave" src="../art/penguin-wave.png" alt="" width="270" height="270" loading="lazy" decoding="async"><img class="eyes" src="../art/penguin-blink.png" alt="" loading="lazy" decoding="async"></span><img class="wisp" src="../art/penguin-wisp.png" alt="" loading="lazy" decoding="async"><i></i><i></i><i></i><i></i><i></i></figure>
       <div class="kicker">Contact · Micaela Montinola</div>
       <h2>Send a lantern</h2>
       <p>Curious about a project, have an idea to bounce around, or just want to talk data, games or biotech? Come say hi! I’m also open to new roles and collaborations, so if you’re building something interesting, I’d love to hear about it.</p>

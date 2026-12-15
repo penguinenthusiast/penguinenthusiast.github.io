@@ -237,18 +237,44 @@ html.reading { overflow:hidden; }
 .interests .why { display:block; margin-top:5px; font-size:13px; line-height:1.38; color:var(--l1-text, var(--paper)); opacity:.86; text-wrap:pretty; }
 @keyframes ema-sway { from { transform:rotate(-2.2deg); } to { transform:rotate(2.2deg); } }
 
-/* Contact: the bathhouse's penguin receptionist waves from the front desk. It breathes, sways a touch and blinks;
-   quiet mode and reduced motion hold it still with its eyes open. */
+/* Contact: the bathhouse's penguin receptionist rides a little cloud desk beside the contact note.
+   The cloud drifts and trails mist, the penguin waves in bursts (two painted poses) and blinks (a painted eye patch),
+   its wisp companion bobs on its own, and stars twinkle around it. Hover makes it wave without stopping.
+   Quiet mode and reduced motion hold everything still. */
 .contact .panel { position:relative; }
-.receptionist { position:absolute; left:calc(100% + 10px); bottom:-14px; width:clamp(190px,17vw,250px); margin:0; pointer-events:none;
-  transform-origin:50% 100%; animation:desk-breathe 5.2s ease-in-out infinite; }
-.receptionist img { display:block; width:100%; height:auto; filter:brightness(.9) saturate(.95) drop-shadow(0 10px 14px #04061ad0) drop-shadow(0 0 22px #f6bf4e2e); }
-.receptionist .blink { position:absolute; inset:0; opacity:0; animation:desk-blink 4.6s steps(1) 1.2s infinite; }
-@keyframes desk-breathe { 0%,100% { transform:translateY(0) rotate(0); } 50% { transform:translateY(-3px) rotate(-.8deg); } }
-@keyframes desk-blink { 0%,96% { opacity:0; } 96.5%,99.5% { opacity:1; } }
-html.quiet .receptionist,html.quiet .receptionist .blink,html.quiet .interests .ema { animation:none; }
+.receptionist { --w:clamp(210px,18.5vw,280px); position:absolute; left:calc(100% + 4px); bottom:-30px; width:var(--w); aspect-ratio:1; margin:0; }
+.receptionist .ride { position:absolute; inset:0; animation:cloud-ride 6.4s ease-in-out infinite; }
+.receptionist .ride::after { /* mist trailing off the cloud */
+  content:''; position:absolute; left:14%; right:10%; bottom:4%; height:16%; border-radius:50%; z-index:-1;
+  background:radial-gradient(closest-side,#e9e4ff59,#b9b6d622 60%,transparent); filter:blur(7px); animation:cloud-mist 6.4s ease-in-out infinite; }
+.receptionist img { position:absolute; display:block; height:auto; filter:brightness(.92) saturate(.95); }
+.receptionist .pose { inset:0; width:100%; filter:brightness(.92) saturate(.95) drop-shadow(0 12px 16px #04061ab8) drop-shadow(0 0 26px #9ee6ff26); }
+.receptionist .wave { opacity:0; animation:flipper-wave 5.6s step-end infinite; }
+.receptionist .eyes { left:37.987%; top:15.57%; width:31.544%; opacity:0; animation:eye-blink 4.3s step-end 1.7s infinite; }
+.receptionist .wisp { left:74.497%; top:18.255%; width:16.51%; filter:drop-shadow(0 0 10px #9ee6ffaa);
+  animation:wisp-bob 2.9s ease-in-out infinite, wisp-glow 1.7s ease-in-out infinite alternate; }
+.receptionist i { position:absolute; width:9px; aspect-ratio:1; background:#ffd98a; opacity:0; filter:drop-shadow(0 0 4px #f6bf4e);
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%); animation:star-twinkle 3.2s ease-in-out infinite; }
+.receptionist i:nth-of-type(1) { left:4%; top:30%; animation-delay:-.4s; }
+.receptionist i:nth-of-type(2) { left:94%; top:52%; width:7px; animation-delay:-1.5s; }
+.receptionist i:nth-of-type(3) { left:62%; top:2%; width:11px; animation-delay:-2.3s; }
+.receptionist i:nth-of-type(4) { left:12%; top:88%; width:6px; animation-delay:-.9s; animation-duration:2.6s; }
+.receptionist i:nth-of-type(5) { left:86%; top:12%; width:6px; animation-delay:-2.8s; animation-duration:3.8s; }
+.receptionist:hover .wave { animation:flipper-wave-on .5s step-end infinite; }
+.receptionist:hover .wisp { animation-duration:1.2s, .8s; }
+@keyframes cloud-ride { 0%,100% { transform:translateY(0) rotate(-.6deg); } 50% { transform:translateY(-9px) rotate(.8deg); } }
+@keyframes cloud-mist { 0%,100% { transform:translateX(-6%) scaleX(1); opacity:.9; } 50% { transform:translateX(5%) scaleX(1.12); opacity:.55; } }
+@keyframes flipper-wave { 0% { opacity:0; } 52% { opacity:1; } 57% { opacity:0; } 62% { opacity:1; } 67% { opacity:0; } 72% { opacity:1; } 77% { opacity:0; } }
+@keyframes flipper-wave-on { 0% { opacity:0; } 50% { opacity:1; } }
+@keyframes eye-blink { 0% { opacity:0; } 94% { opacity:1; } 98% { opacity:0; } }
+@keyframes wisp-bob { 0%,100% { transform:translate(0,0) rotate(-4deg); } 30% { transform:translate(3px,-8px) rotate(3deg); } 65% { transform:translate(-2px,-3px) rotate(-1deg); } }
+@keyframes wisp-glow { from { filter:drop-shadow(0 0 6px #9ee6ff80) brightness(.95); } to { filter:drop-shadow(0 0 14px #9ee6ffd0) brightness(1.12); } }
+@keyframes star-twinkle { 0%,100% { opacity:0; transform:scale(.4) rotate(0); } 45%,55% { opacity:.95; transform:scale(1) rotate(25deg); } }
+html.quiet .interests .ema,html.quiet .receptionist *,html.quiet .receptionist .ride::after { animation:none !important; }
+html.quiet .receptionist .wave,html.quiet .receptionist .eyes { opacity:0; }
+html.quiet .receptionist i { opacity:.7; }
 @media (max-width:1180px) {
-  .receptionist { position:relative; left:auto; bottom:auto; width:min(170px,44vw); margin:0 auto 4px; }
+  .receptionist { position:relative; left:auto; bottom:auto; --w:min(190px,48vw); margin:-6px auto 0; }
 }
 @media (max-height:780px) and (min-width:701px) {
   .about .interests li { padding-top:12px; }
@@ -262,6 +288,6 @@ html.quiet .receptionist,html.quiet .receptionist .blink,html.quiet .interests .
   .interests li:last-child:nth-child(odd)::before { right:12%; }
   .interests .ema { max-width:128px; }
   .interests .why { font-size:14px; }
-  .receptionist { width:min(150px,42vw); }
+  .receptionist { --w:min(170px,46vw); }
 }
-@media (prefers-reduced-motion:reduce) { .interests .ema,.receptionist,.receptionist .blink { animation:none; } }
+@media (prefers-reduced-motion:reduce) { .interests .ema,.receptionist *,.receptionist .ride::after { animation:none !important; } .receptionist .wave,.receptionist .eyes { opacity:0; } .receptionist i { opacity:.7; } }
