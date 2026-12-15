@@ -35,8 +35,11 @@ const notes = [
   'A simpler tool can win. I publish that, too.',
 ];
 export const noteFor = id => notes[keys.indexOf(id)];
-export const linksFor = p => `<a href="${p.href}">Read case study ${icon('diagonal')}</a>
-  <a href="${p.resource}">${p.resourceLabel} ${icon('diagonal')}</a>`;
+export const linksFor = p => `<a href="${p.href}">Read case study ${icon('diagonal')}</a>${
+  p.resource ? `
+  <a href="${p.resource}">${p.resourceLabel} ${icon('diagonal')}</a>` : ''}${
+  p.repo ? `
+  <a href="${p.repo}">Code on GitHub ${icon('diagonal')}</a>` : ''}`;
 
 export function installJournal(site, spirits, found) {
   const dlg = document.createElement('dialog');

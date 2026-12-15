@@ -32,8 +32,8 @@ export const PROJECTS = [
       ['2,351 of 2,353', 'references matched the source exactly', 'Every claim points to the study it came from, so a person can check it. The 2 slips were caught by an automatic check.'],
       ['$0.0017', 'to run one case, in about 7 seconds', 'Less than a fifth of a cent per case. The whole project cost under a dollar in AI fees.'],
     ],
-    resource: R + 'variant/docs/plans/index.html', resourceLabel: 'Design plans',
-    href: R + 'variant/docs/case-study.html', repo: null },
+    resource: null, resourceLabel: null,
+    href: R + 'variant/docs/case-study.html', repo: 'https://github.com/penguinenthusiast/variant' },
 
   { key: 'ligand', title: 'Ligand', field: 'Drug discovery', color: '#5fc4b0', place: 'apothecary',
     line: 'Helps drug researchers pick which compounds are worth testing next.',
@@ -46,8 +46,8 @@ export const PROJECTS = [
       ['0.70', 'how similar a compound must be before it gets an estimate', 'On a 0 to 1 scale, where 1 means identical. The cutoff was set before testing, so it couldn\'t be adjusted afterwards to make the results look better.'],
       ['0 of 2,420', 'pairs from different families came close enough', 'Compounds from different families are never similar enough, so the tool only answers for families it knows. Given 13 compounds from a new family, it declined all 13 rather than guess.'],
     ],
-    resource: R + 'ligand/docs/plans/index.html', resourceLabel: 'Design plans',
-    href: R + 'ligand/docs/case-study.html', repo: null },
+    resource: null, resourceLabel: null,
+    href: R + 'ligand/docs/case-study.html', repo: 'https://github.com/penguinenthusiast/ligand' },
 
   { key: 'cohort', title: 'Cohort Atlas', field: 'Breast cancer statistics', color: '#9ee6ff', place: 'roof',
     line: 'Tests whether an expensive genetic test predicts breast cancer survival better than a standard score.',
@@ -61,7 +61,7 @@ export const PROJECTS = [
       ['0.119', 'a warning sign from a safety check', 'The genes seemed to predict deaths from unrelated causes, like heart disease, which they shouldn\'t. It turned out they were mostly reflecting the patient\'s age. Once age was accounted for, that signal disappeared.'],
     ],
     resource: R + 'cohort_atlas/docs/explorer/index.html', resourceLabel: 'Cohort explorer',
-    href: R + 'cohort_atlas/docs/case-study.html', repo: null },
+    href: R + 'cohort_atlas/docs/case-study.html', repo: 'https://github.com/penguinenthusiast/cohort_atlas' },
 
   { key: 'folio', title: 'Folio', field: 'Medical research search', color: '#f08a6c', place: 'shrine',
     line: 'Searches medical research and admits when it can\'t find a real answer.',
@@ -75,7 +75,7 @@ export const PROJECTS = [
       ['19.0%', 'mention the patient\'s exact change', 'In a typical case, fewer than one useful paper in five names the exact change, like D770N. That gap is why Folio must check before it claims anything.'],
     ],
     resource: R + 'folio/docs/reading-room/index.html', resourceLabel: 'Reading room',
-    href: R + 'folio/docs/case-study.html', repo: null },
+    href: R + 'folio/docs/case-study.html', repo: 'https://github.com/penguinenthusiast/folio' },
 ];
 
 export const placeOf = (p) => PLACES[p.place] ? p.place : 'corridor';
