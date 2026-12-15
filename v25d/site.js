@@ -9,6 +9,21 @@ import { PLACE_SCENES, slotSide } from './places.js';
 
 import { profile, icon, pad, linksFor, installJournal, noteFor } from './journal.js';
 
+// "Things I'm curious about": each is painted on a small ema (wooden wish tablet) under About me.
+// [name, one line, a brush-drawn icon in a 32×32 box]
+const INTERESTS = [
+  ['Biotech', 'How new medicines get found, and the tools that help.',
+    '<path d="M10 3c0 7 12 7 12 13s-12 6-12 13M22 3c0 7-12 7-12 13s12 6 12 13M12.5 7.5h7M11 12.5h10M11 19.5h10M12.5 24.5h7"/>'],
+  ['Healthcare', 'Making medical evidence easier to trust and to read.',
+    '<path d="M16 27S5 20.5 5 12.5a5.5 5.5 0 0 1 11-1.8 5.5 5.5 0 0 1 11 1.8C27 20.5 16 27 16 27z"/><path d="M8.5 16h4l2-3.5 3 6.5 2-3h4"/>'],
+  ['Gaming &amp; media', 'Market analysis: what helps a game or a show find its audience.',
+    '<path d="M10 10.5h12a5 5 0 0 1 4.9 4.1l1 5.9a3 3 0 0 1-5.3 2.4L20.4 20h-8.8l-2.2 2.9a3 3 0 0 1-5.3-2.4l1-5.9a5 5 0 0 1 4.9-4.1z"/><path d="M10.5 13.5v4.5M8.25 15.75h4.5M21 14.6h.01M23.5 17.1h.01"/>'],
+  ['Data storytelling', 'Charts and explainers that make a result click.',
+    '<path d="M4.5 27h23M8 26v-6M13.5 26v-9M19 26v-7M24.5 26V12"/><path d="M6 14.5 12 9l5 3 7.5-7M21 5h3.5v3.5"/>'],
+  ['Science communication', 'Research in plain words, no jargon required.',
+    '<path d="M5 6.5h22v14H14.5L9 25.5v-5H5z"/><path d="M16 9.5l1.2 2.8 2.8 1.2-2.8 1.2L16 17.5l-1.2-2.8-2.8-1.2 2.8-1.2z"/>'],
+];
+
 const TEMPLATE = () => `
 <header class="bar">
   <a class="name" href="#top" aria-label="Micaela Montinola, home"><img src="crest.svg" alt=""><span>Portfolio Lab</span></a>
@@ -20,9 +35,9 @@ const TEMPLATE = () => `
 </header>
 <main id="map">
   <section class="hero" id="top" data-stop>
-    <div class="eyebrow"><i></i>Biotech &amp; AI research</div>
+    <div class="eyebrow"><i></i>Data · AI · Research</div>
     <h1>Micaela<br>Montinola<span class="stamp" aria-hidden="true"><img src="crest.svg" alt=""></span></h1>
-    <p>I build software that helps scientists research cancer and new medicines, and I test whether the AI inside it really helps.</p>
+    <p>I build data and AI tools for interesting questions, and I check whether the AI actually helps. So far that’s mostly been cancer research and medicine; next, wherever there’s a good question.</p>
     <div class="ctas"><a class="btn primary" href="#work">See the work ${icon('arrow')}</a><a class="btn ghost" href="#contact">Get in touch ${icon('diagonal')}</a></div>
     <div class="hint"><a href="#work">${icon('down')} Scroll to cross the lake</a><span>Tap a spirit to collect its token; follow a floating light to step inside.</span></div>
   </section>
@@ -47,9 +62,13 @@ const TEMPLATE = () => `
     <article class="panel">
       <div class="kicker">About me</div>
       <h2>How I work</h2>
-      <p>I’m Micaela. I turn questions from cancer biology into software that researchers can check for themselves.</p>
+      <p>Hi, I’m Micaela! I build tools that turn data into answers people can check. Biotech and healthcare are where I’ve spent the most time, but I follow interesting questions wherever they lead, including games, media and markets.</p>
       <p>I set the test before building the model, keep unseen cases for evaluation, and publish the mistakes alongside the results. Sometimes the simplest tool wins.</p>
       <div class="skills">Python · RDKit · FastAPI · React · Survival analysis</div>
+      <h3 class="interests-title">Things I’m curious about</h3>
+      <ul class="interests">${INTERESTS.map(([name, line, art], i) => `
+        <li style="--i: ${i}"><span class="ema"><svg aria-hidden="true" viewBox="0 0 32 32">${art}</svg><b>${name}</b></span><span class="why">${line}</span></li>`).join('')}
+      </ul>
       <div class="links"><a href="../../docs/index.html">Read the original research portfolio ${icon('diagonal')}</a></div>
     </article>
   </section>
@@ -256,7 +275,7 @@ export async function startSite(createScene) {
       else if (link) { const sec = link.closest('section'); jumpTo(from === leftFrom && mapScroll != null ? mapScroll : sec.offsetTop + sec.offsetHeight / 2 - innerHeight / 2); }
       else jumpTo(document.getElementById('work').offsetTop);
       if (!target) link?.focus({ preventScroll: true });
-      document.title = `${profile.name} · Biotech & AI research`;
+      document.title = `${profile.name} · Data, AI & research`;
     } else {
       const i = PROJECTS.findIndex((p) => p.key === route), p = PROJECTS[i];
       place.innerHTML = PLACE(p, i); place.hidden = false; map.hidden = true;
