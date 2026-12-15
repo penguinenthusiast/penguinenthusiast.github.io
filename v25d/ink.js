@@ -166,11 +166,12 @@ function setup(el, ctx) {
   if (st.hero) {
     st.delay = { eyebrow: 0, H1: 0.08, P: 0.32, ctas: 0.48, hint: 0.6 }[el.classList[0]] ?? { H1: 0.08, P: 0.32 }[el.tagName] ?? 0.4;
     st.noWash = true;  // One continuous shaded shoreline keeps the painted spirits clear between lines.
-    if (el.tagName === 'H1') wrapInk(el, null);
   }
+  // A masked inline span can lose entire lines when it wraps. Keep the
+  // two-line name and result paragraphs in the normal panel fade.
   // seals: beside each project's title, and on the bridge's list of projects
   const key = el.dataset.key ?? (el.closest('#place') ? ctx.view : null);
-  el.querySelectorAll(':scope > h2, :scope > b, :scope > .verdict').forEach((h) => {
+  el.querySelectorAll(':scope > h2, :scope > b').forEach((h) => {
     const sealed = SIGIL[key] && (h.id === 'place-title' || el.matches('.lantern-card'));
     wrapInk(h, sealed ? sealEl(key) : null);
   });
