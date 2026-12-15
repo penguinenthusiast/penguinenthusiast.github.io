@@ -1,0 +1,346 @@
+// The 2.5D site: the main map (hero, lantern bridge, about, contact) and one place per project.
+// It turns scroll into a smooth "stop" number for the scene, fades the panels, runs the bath-token
+// game, and routes: #/work/<key> shows that project's place; any other address shows the main map.
+// The scene module only draws.
+import ink from './ink.js';
+import { SPIRITS } from '../shared/site.js';
+import { PROJECTS, PLACES, placeOf } from './projects.js';
+import { PLACE_SCENES, slotSide } from './places.js';
+
+const pad = (n) => String(n).padStart(2, '0');
+
+// The text is brushed into the scene in sumi ink (ink.js + ink.css): no boxes, an ink wash soaked into the
+// painting behind each block, a spirit sigil per project, and threads to what the words are about. ink.js plugs
+// in through four hooks: init(ctx) once, view(ctx) after every change of place, panel(el, {d, o, rect}, ctx) to
+// move and fade a block itself (return true), and frame(ctx, dt) after each render. ctx is lookCtx below.
+
+const TEMPLATE = (version) => `
+<header class="bar">
+  <a class="name" href="#top">[YOUR NAME]</a>
+  <nav aria-label="Sections" class="map-nav"><a href="#work">Work</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+  <a class="chip back" href="#work" aria-label="Back to the bridge" hidden><svg viewBox="0 0 20 20" aria-hidden="true" width="16" height="16"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="long">Back to the bridge</span><span class="short">Bridge</span></a>
+  <span class="chip tokens" aria-live="polite"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#f6bf4e"/><circle cx="10" cy="10" r="4" fill="#12102b"/></svg><span id="tokenCount">0</span>/7<span class="lbl">&nbsp;bath tokens</span></span>
+  <button class="chip" id="quiet" type="button" aria-pressed="false">Quiet mode</button>
+</header>
+<main id="map">
+  <section class="hero" id="top" data-stop>
+    <div class="eyebrow">Biotech and AI · ${version} prototype</div>
+    <h1>[YOUR NAME]</h1>
+    <p>I build software that helps scientists research cancer and new medicines, and I test whether the AI inside it really helps.</p>
+    <div class="ctas"><a class="btn primary" href="#work">See the work</a><a class="btn ghost" href="#contact">Get in touch</a></div>
+    <div class="hint">Scroll to cross the lake. Tap a spirit to collect its token; follow a floating light to step inside.</div>
+  </section>
+  <section class="bridge" id="work" data-stop>
+    <article class="panel">
+      <h2>The lantern bridge</h2>
+      <p>${PROJECTS.length} tools I built for cancer and drug research. Each one helps researchers answer a question faster, and each was tested honestly, including whether the AI in it actually helped. Walk the bridge: every lantern leads to its own corner of the lake. The bathhouse has doors of its own, too.</p>
+      <nav class="all-projects" aria-label="All projects">${PROJECTS.map((p) => `<a href="#/work/${p.key}" data-key="${p.key}" style="--c: ${p.color}">${p.title}</a>`).join('')}</nav>
+    </article>
+  </section>
+  ${PROJECTS.map((p, i) => `
+  <section class="lantern-stop ${slotSide(i) === 'L' ? 'right' : 'left'}" id="lantern-${p.key}" data-stop>
+    <a class="panel lantern-card" href="#/work/${p.key}" data-key="${p.key}" style="--c: ${p.color}">
+      <span class="n">Lantern ${pad(i + 1)} · ${p.field}</span>
+      <b>${p.title}</b>
+      <span class="line">${p.line}</span>
+      <span class="where"><span class="dot"></span>${PLACES[placeOf(p)].name}</span>
+      <span class="go">Enter <span aria-hidden="true">›</span></span>
+    </a>
+  </section>`).join('')}
+  <section class="about" id="about" data-stop>
+    <article class="panel">
+      <h2>About</h2>
+      <p>[A FEW SENTENCES ABOUT YOU: background, what you are looking for.]</p>
+      <ul>
+        <li><b>Toolkit:</b> Python · RDKit · FastAPI · React · survival analysis</li>
+        <li><b>Method:</b> every plan approved before code, every result held out, pre-registered, or both</li>
+        <li><b>[YOUR SKILLS]</b></li>
+      </ul>
+    </article>
+  </section>
+  <section class="contact" id="contact" data-stop>
+    <article class="panel">
+      <h2>Send a lantern</h2>
+      <p>[ONE LINE ON WHAT YOU ARE OPEN TO]</p>
+      <div class="links"><a href="#">[YOUR EMAIL]</a><a href="#">[YOUR GITHUB]</a><a href="#">[YOUR LINKEDIN]</a><a href="#">[RÉSUMÉ PDF]</a></div>
+    </article>
+  </section>
+</main>
+<main id="place" class="place" hidden></main>
+<footer class="foot">Art generated with Nano Banana 3 and painted over in code. <a href="../">Compare prototypes</a></footer>`;
+
+// One project's place: arrive, the answer, the numbers one at a time, then the ways out.
+const PLACE = (p, i) => {
+  const next = PROJECTS[(i + 1) % PROJECTS.length];
+  const side = PLACE_SCENES[placeOf(p)]?.panel === 'left' ? 'left' : 'right';   // the text sits clear of the place's centrepiece
+  // each part's one-line analogy to the picture, where the place tells one (see story in places.js)
+  const story = PLACE_SCENES[placeOf(p)]?.story ?? {};
+  const say = (s) => s?.say ? `<p class="analogy">${s.say}</p>` : '';
+  return `
+  <section class="pstep arrive ${side}" data-stop>
+    <article class="panel">
+      <div class="kicker">Lantern ${pad(i + 1)} · ${p.field}</div>
+      <h2 id="place-title" tabindex="-1">${p.title}</h2>
+      <p class="lede">${p.line}</p>
+      ${say(story.arrive)}
+      <h3>What it does</h3>
+      <p>${p.what}</p>
+      <h3>Why it helps</h3>
+      <p>${p.helps}</p>
+      <p class="where"><span class="dot" style="--c: ${p.color}"></span>${PLACES[placeOf(p)].name}</p>
+    </article>
+  </section>
+  <section class="pstep ${side}" data-stop>
+    <article class="panel"><div class="kicker">What testing showed</div>${say(story.verdict)}<p class="verdict">${p.verdict}</p><p class="more">${p.verdictMore}</p></article>
+  </section>
+  <section class="pstep numbers ${side}" data-stop aria-label="Key numbers">
+    ${p.metrics.map(([b, s, why], k) => `<article class="panel metric"><div class="kicker">Number ${k + 1} of ${p.metrics.length}</div>${say(story.numbers?.[k])}<b>${b}</b><span class="what">${s}</span><p class="why">${why}</p></article>`).join('')}
+  </section>
+  <section class="pstep leave ${side}" data-stop>
+    <article class="panel">
+      <div class="links"><a href="${p.href}">Read the case study</a>${p.repo ? `<a href="${p.repo}">Repository</a>` : '<a href="#" aria-disabled="true">[REPOSITORY LINK]</a>'}</div>
+      <div class="ways">
+        <a class="btn primary" href="#/work/${next.key}">Next lantern: ${next.title}</a>
+        <a class="btn ghost to-bridge" href="#work">Back to the bridge</a>
+      </div>
+    </article>
+  </section>`;
+};
+
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const routeOf = (hash) => {
+  const m = /^#\/work\/([\w-]+)$/.exec(hash || '');
+  return m && PROJECTS.some((p) => p.key === m[1]) ? m[1] : 'map';
+};
+
+export async function startSite(createScene, { version }) {
+  history.scrollRestoration = 'manual';
+  const site = document.getElementById('site');
+  site.innerHTML = TEMPLATE(version);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const map = document.getElementById('map'), place = document.getElementById('place');
+  const backChip = site.querySelector('.bar .back'), mapNav = site.querySelector('.map-nav');
+  const mist = document.createElement('div'); mist.className = 'mist'; document.body.append(mist);
+  const look = ink;
+  document.body.classList.add('ink');
+
+  const state = { stop: 0, stopTarget: 0, px: 0, py: 0, pxT: 0, pyT: 0, time: 0, quiet: reduce, found: new Set(), view: 'map', steam: 0 };
+  const api = {
+    get stop() { return state.stop; },
+    get view() { return state.view; },
+    get pointer() { return { x: state.px, y: state.py }; },
+    get time() { return state.time; },
+    get quiet() { return state.quiet; },
+    get steam() { return state.steam; },
+    found: state.found,
+    projects: PROJECTS,
+    pick: (id) => pick(id),
+    open: (key) => open(key),
+    act: (spot) => act(spot),
+  };
+
+  // Quiet mode: freezes ambient motion and inertia. On by default with reduced motion.
+  const quietBtn = document.getElementById('quiet');
+  const syncQuiet = () => { quietBtn.setAttribute('aria-pressed', String(state.quiet)); quietBtn.textContent = state.quiet ? 'Wake the spirits' : 'Quiet mode'; };
+  quietBtn.addEventListener('click', () => { state.quiet = !state.quiet; syncQuiet(); });
+  syncQuiet();
+
+  // Keyboard route into the game: one focusable button per spirit, shown only on focus.
+  const keys = document.createElement('div');
+  keys.className = 'spirit-keys';
+  keys.innerHTML = SPIRITS.map((s) => `<button type="button" data-id="${s.id}">Greet the ${s.name.toLowerCase()}</button>`).join('');
+  keys.addEventListener('click', (e) => { const id = e.target.dataset?.id; if (id) pick(id); });
+  document.body.append(keys);
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble'; bubble.setAttribute('role', 'status'); bubble.style.opacity = '0';
+  document.body.append(bubble);
+  let bubbleFor = null, bubbleUntil = 0;
+
+  let scene;
+  function pick(id) {
+    const s = SPIRITS.find((x) => x.id === id); if (!s) return;
+    const first = !state.found.has(id);
+    state.found.add(id);
+    document.getElementById('tokenCount').textContent = state.found.size;
+    const n = SPIRITS.indexOf(s) + 1;
+    bubble.innerHTML = `${s.line}<small>${first ? `Token ${n} of 7 · [A SHORT NOTE YOU WRITE]` : `${s.name} · token already found`}</small>`;
+    bubbleFor = id; bubbleUntil = performance.now() + 4500;
+    scene?.react(id);
+  }
+
+  addEventListener('pointermove', (e) => { state.pxT = e.clientX / innerWidth * 2 - 1; state.pyT = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+
+  // Scroll -> continuous stop number, measured from the real positions of the visible view's sections.
+  let stops = [], panels = [], centers = [];
+  const measure = () => { centers = stops.map((el) => el.offsetTop + el.offsetHeight / 2); };
+  const collect = () => {
+    const root = state.view === 'map' ? map : place;
+    stops = [...root.querySelectorAll('[data-stop]')];
+    panels = [...root.querySelectorAll('.panel, .hero > *')];
+    measure();
+  };
+  addEventListener('resize', measure);
+  new ResizeObserver(measure).observe(document.body);
+  const stopFromScroll = () => {
+    const c = scrollY + innerHeight / 2;
+    if (!centers.length || c <= centers[0]) return 0;
+    for (let i = 0; i < centers.length - 1; i++) if (c < centers[i + 1]) return i + (c - centers[i]) / (centers[i + 1] - centers[i]);
+    return centers.length - 1;
+  };
+  const jumpTo = (top) => { scrollTo({ top, behavior: 'instant' }); state.stop = state.stopTarget = stopFromScroll(); };
+
+  // --- Routes ------------------------------------------------------------------------------------
+  // The map remembers where you were, so Back lands you on the lantern you left from.
+  let mapScroll = null, leftFrom = null, cameFrom = null, busy = Promise.resolve();
+  const lanternLink = (key) => map.querySelector(`.lantern-card[data-key="${key}"]`);
+  // Steam rises over the screen, the view changes behind it, and it clears. With reduced motion or
+  // Quiet mode it is a plain quick fade instead.
+  const fade = (on) => new Promise((res) => {
+    if (reduce || state.quiet) { state.steam = 0; mist.style.transition = 'opacity .2s'; mist.classList.toggle('on', on); return setTimeout(res, 200); }
+    mist.classList.remove('on');
+    const from = state.steam, to = on ? 1 : 0, dur = on ? 750 : 1100, t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = on ? k * k * (3 - 2 * k) : 1 - (1 - k) * (1 - k);
+      state.steam = from + (to - from) * e;
+      if (k < 1) requestAnimationFrame(step); else res();
+    };
+    requestAnimationFrame(step);
+  });
+
+  // what ink.js can see and use
+  const lookCtx = {
+    api, reduce, site, map, place, PROJECTS, PLACES, PLACE_SCENES,
+    get view() { return state.view; },
+    get project() { return PROJECTS.find((p) => p.key === state.view) ?? null; },
+    get projectIndex() { return PROJECTS.findIndex((p) => p.key === state.view); },
+    get placeId() { const p = PROJECTS.find((x) => x.key === state.view); return p ? placeOf(p) : 'lake'; },
+    get placeScene() { const p = PROJECTS.find((x) => x.key === state.view); return p ? PLACE_SCENES[placeOf(p)] : null; },
+    get stop() { return state.stop; },
+    get stopCount() { return stops.length; },
+    get time() { return state.time; },
+    get quiet() { return state.quiet; },
+    get steam() { return state.steam; },
+    get pointer() { return { x: state.px, y: state.py }; },
+    get root() { return state.view === 'map' ? map : place; },
+    get sections() { return stops; },
+    projectUV: (u, v) => scene?.projectUV?.(u, v) ?? null,
+    projectLantern: (key) => scene?.projectLantern?.(key) ?? null,
+    projectSpirit: (id) => scene?.project?.(id) ?? null,
+    refresh: () => collect(),
+  };
+
+  async function show(route, { animate = true, initial = false } = {}) {
+    const from = state.view;
+    if (route === from && route === 'map') return scrollToAnchor();
+    if (animate) await fade(true);
+    // remember the spot on the map only if the visitor was really there (not when a link opened a place directly)
+    if (from === 'map' && route !== 'map' && !initial) { mapScroll = scrollY; leftFrom = route; }
+    if (route === 'map') {
+      place.hidden = true; place.innerHTML = ''; map.hidden = false;
+      backChip.hidden = true; mapNav.hidden = false;
+      state.view = 'map'; collect();
+      const target = location.hash && location.hash !== '#work' ? document.getElementById(location.hash.slice(1)) : null;
+      const link = from !== 'map' ? lanternLink(from) : null;
+      // coming back from a place lands on its lantern; otherwise go to the anchor the address names
+      if (link) { const sec = link.closest('section'); jumpTo(from === leftFrom && mapScroll != null ? mapScroll : sec.offsetTop + sec.offsetHeight / 2 - innerHeight / 2); }
+      else if (target) jumpTo(target.offsetTop);
+      else jumpTo(document.getElementById('work').offsetTop);
+      link?.focus({ preventScroll: true });
+      document.title = `[YOUR NAME] · ${version} prototype`;
+    } else {
+      const i = PROJECTS.findIndex((p) => p.key === route), p = PROJECTS[i];
+      place.innerHTML = PLACE(p, i); place.hidden = false; map.hidden = true;
+      place.style.setProperty('--c', p.color);
+      backChip.hidden = false; mapNav.hidden = true;
+      state.view = route; collect(); jumpTo(0);
+      place.querySelector('#place-title').focus({ preventScroll: true });
+      document.title = `${p.title} · [YOUR NAME]`;
+    }
+    document.body.classList.toggle('in-place', state.view !== 'map');
+    try { look?.view?.(lookCtx); collect(); } catch (e) { console.error('look view failed', e); }
+    try { await scene?.setView?.(state.view); } catch (e) { console.error('place failed to load', e); }
+    if (animate) await fade(false);
+  }
+  function scrollToAnchor() {
+    const el = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+    if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  }
+  const go = (route, opts) => (busy = busy.then(() => show(route, opts)));
+  addEventListener('hashchange', () => go(routeOf(location.hash)));
+
+  // Back to the bridge: the button, the bar's chip and Esc. If the place was opened from the map,
+  // this steps back through history, so the browser's own Back and this button agree.
+  const toBridge = () => {
+    if (state.view === 'map') return;
+    if (cameFrom === 'map') history.back();
+    else { history.pushState(null, '', '#work'); go('map'); }
+  };
+  // The scene's lanterns and clickable scenery come through here too.
+  function open(key) { cameFrom = state.view; if (state.view === 'map') scene?.launch?.(key); location.hash = `#/work/${key}`; }
+  function act(spot) {
+    if (spot.to === 'map') return toBridge();
+    const step = /^step:(\d+)$/.exec(spot.to || '');
+    // centre the step's first panel, not the whole step: the numbers step is three panels tall, and its middle is number 2
+    if (step) { const el = place.querySelectorAll('[data-stop]')[+step[1]]; (el?.querySelector('.panel') ?? el)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); return; }
+    open(spot.to);
+  }
+  site.addEventListener('click', (e) => {
+    const a = e.target.closest('a'); if (!a) return;
+    if (a.matches('.to-bridge, .bar .back')) { e.preventDefault(); toBridge(); return; }
+    const href = a.getAttribute('href') || '';
+    if (href.startsWith('#/work/')) { cameFrom = state.view; if (state.view === 'map') scene?.launch?.(href.slice(7)); }
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.view !== 'map') toBridge(); });
+
+  state.view = 'map'; collect();
+  scene = await createScene(document.getElementById('scene'), api);
+  try { look?.init?.(lookCtx); } catch (e) { console.error('look init failed', e); }
+  await show(routeOf(location.hash), { animate: false, initial: true });
+  if (state.view === 'map' && location.hash.length > 1) scrollToAnchor();
+  if (state.view === 'map' && location.hash.length <= 1) jumpTo(0);
+  // ?stop=N (for screenshots): start centred on section N of this view; a section of several panels
+  // centres its first one
+  const startStop = new URLSearchParams(location.search).get('stop');
+  if (startStop !== null && stops[+startStop]) { const el = stops[+startStop], t = el.querySelector('.panel') ?? el; const r = t.getBoundingClientRect(); jumpTo(scrollY + r.top + r.height / 2 - innerHeight / 2); }
+  document.getElementById('veil')?.classList.add('gone');
+
+  let last = performance.now();
+  const frame = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!state.quiet) state.time += dt;
+    state.stopTarget = stopFromScroll();
+    const k = state.quiet ? 1 : 1 - Math.exp(-dt * 3.2); // inertia
+    state.stop += (state.stopTarget - state.stop) * k;
+    const kp = state.quiet ? 0 : 1 - Math.exp(-dt * 2.5);
+    state.px += (state.pxT - state.px) * kp; state.py += (state.pyT - state.py) * kp;
+
+    for (const el of panels) {
+      const r = el.getBoundingClientRect();
+      // distance from the screen's middle to the panel; a tall panel stays clear while any of its body is mid-screen
+      const inset = Math.min(r.height, innerHeight * 0.3) / 2;
+      const d = (clamp(innerHeight / 2, r.top + inset, r.bottom - inset) - innerHeight / 2) / innerHeight;
+      const o = el.closest('.hero') ? clamp(1 - scrollY / (innerHeight * 0.55), 0, 1) : clamp(1.35 - Math.abs(d) * 2.1, 0, 1);
+      if (look?.panel && look.panel(el, { d, o, rect: r }, lookCtx)) continue;   // the look moves and fades this one itself
+      el.style.opacity = o.toFixed(3);
+      el.style.transform = state.quiet ? 'none' : `translateY(${(d * -36).toFixed(1)}px)`;
+      el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+    }
+
+    // the steam covers the words too, not just the scenery
+    const clear = (1 - clamp(state.steam * 1.6, 0, 1)).toFixed(3);
+    if (map.style.opacity !== clear) map.style.opacity = place.style.opacity = clear;
+    scene.render(dt);
+    if (look?.frame) { try { look.frame(lookCtx, dt); } catch (e) { console.error('look frame failed', e); look.frame = null; } }
+
+    if (bubbleFor) {
+      const p = scene.project(bubbleFor);
+      const show = now < bubbleUntil && p && p.visible;
+      bubble.style.opacity = show ? '1' : '0';
+      if (p) { bubble.style.left = clamp(p.x, 130, innerWidth - 130) + 'px'; bubble.style.top = clamp(p.y, 120, innerHeight) + 'px'; }
+      if (now > bubbleUntil + 400) bubbleFor = null;
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}

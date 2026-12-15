@@ -1,0 +1,83 @@
+/* 2.5D only: the lantern bridge, the project places and the mist between them. Loads after shared/site.css. */
+[hidden] { display: none !important; }
+
+.mist { position: fixed; inset: 0; z-index: 8; pointer-events: none; opacity: 0; transition: opacity .42s ease;
+  background: radial-gradient(80% 70% at 50% 60%, rgba(226, 222, 244, .92), rgba(150, 146, 196, .94) 55%, rgba(18, 16, 43, .97)); }
+.mist.on { opacity: 1; }
+
+/* The bridge: an intro, then one stop per lantern as you walk toward the door. */
+.bridge { min-height: 110svh; display: flex; align-items: center; justify-content: flex-end; padding: 10vh clamp(16px, 6vw, 80px); }
+.bridge .panel { width: min(520px, 100%); }
+.bridge h2 { margin: 0 0 8px; font: 800 clamp(32px, 4.5vw, 52px)/1.1 var(--serif); }
+.bridge p { margin: 0; }
+.all-projects { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.all-projects a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 20px; text-decoration: none;
+  color: var(--paper); font: 700 14px var(--sans); border: 1px solid rgba(244, 232, 205, .25); background: rgba(18, 16, 43, .4); }
+.all-projects a::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.all-projects a:hover, .all-projects a:focus-visible { border-color: var(--c); color: var(--paper); }
+
+.lantern-stop { min-height: 85svh; display: flex; align-items: center; padding: 8vh clamp(16px, 6vw, 80px); }
+.lantern-stop.right { justify-content: flex-end; }
+.lantern-card { display: grid; gap: 4px; width: min(400px, 100%); text-decoration: none; color: var(--paper); border-color: color-mix(in srgb, var(--c) 45%, transparent); }
+.lantern-card:hover, .lantern-card:focus-visible { color: var(--paper); border-color: var(--c); box-shadow: 0 20px 60px rgba(8, 6, 24, .45), 0 0 0 1px var(--c), 0 0 40px color-mix(in srgb, var(--c) 30%, transparent); }
+.lantern-card .n { font-size: 13px; color: var(--c); font-weight: 700; }
+.lantern-card b { font: 800 clamp(30px, 3.4vw, 42px)/1.1 var(--serif); }
+.lantern-card .line { color: var(--paper); }
+.lantern-card .where { display: flex; align-items: center; gap: 8px; color: var(--mist); font-size: 14px; }
+.lantern-card .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+.lantern-card .go { margin-top: 8px; justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 10px;
+  background: var(--c); color: var(--night); font: 700 15px var(--sans); }
+
+/* Label over clickable scenery */
+.hot-label { position: fixed; z-index: 7; pointer-events: none; transform: translate(-50%, -100%); padding: 8px 12px; border-radius: 10px;
+  background: rgba(18, 16, 43, .88); border: 1px solid rgba(246, 191, 78, .45); color: var(--paper); font: 500 13px/1.35 var(--sans);
+  opacity: 0; transition: opacity .18s; white-space: nowrap; box-shadow: 0 8px 24px rgba(8, 6, 24, .5); }
+.hot-label.on { opacity: 1; }
+.hot-label b { display: block; font: 800 16px/1.2 var(--serif); color: var(--ember); }
+.hot-label span { color: var(--mist); }
+
+/* A project's place */
+.pstep { min-height: 110svh; display: flex; align-items: center; padding: 10vh clamp(16px, 6vw, 80px); }
+.pstep.right { justify-content: flex-end; }
+.pstep.arrive { min-height: 100svh; padding-top: 120px; }
+.place h2 { margin: 6px 0 14px; font: 800 clamp(40px, 6vw, 72px)/1.05 var(--serif); outline: none; }
+.place .panel .kicker { color: var(--c, var(--gold)); }
+.place .q { margin: 0 0 14px; }
+.place .where { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--mist); font-size: 14px; }
+.place .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+.place .verdict { margin: 8px 0 0; padding: 12px 14px; border-radius: 10px; background: rgba(246, 191, 78, .1); color: var(--ember); font-weight: 700; font-size: 20px; line-height: 1.5; }
+.pstep.numbers { flex-direction: column; align-items: flex-start; gap: 34vh; padding-top: 30vh; padding-bottom: 30vh; }
+.pstep.numbers.right { align-items: flex-end; }
+.panel.metric { width: min(380px, 100%); }
+.panel.metric b { display: block; font: 800 clamp(36px, 4vw, 52px)/1.1 var(--serif); color: var(--c, var(--paper)); overflow-wrap: anywhere; }
+.panel.metric .what { display: block; margin-top: 4px; color: var(--paper); font-weight: 700; }
+.panel.metric .why { margin: 10px 0 0; color: var(--mist); font-size: 15px; line-height: 1.55; }
+.panel.metric .kicker { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+.panel.metric { width: min(420px, 100%); }
+.place .pstep.arrive .panel { width: min(560px, 100%); }
+.place .lede { margin: 0 0 6px; font-size: 19px; line-height: 1.45; color: var(--paper); font-weight: 600; }
+.place .panel h3 { margin: 16px 0 4px; font-size: 13px; font-weight: 700; line-height: 1.3; letter-spacing: .08em; text-transform: uppercase; color: var(--c, var(--gold)); }
+.place .panel h3 + p { margin: 0; line-height: 1.6; }
+.place .more { margin: 12px 0 0; color: var(--mist); line-height: 1.6; }
+.place .links { display: flex; gap: 16px; flex-wrap: wrap; font-weight: 700; }
+.ways { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+
+@media (max-width: 700px) {
+  .bridge, .pstep, .pstep.right, .lantern-stop, .lantern-stop.right { justify-content: center; align-items: flex-end; padding-bottom: 12vh; }
+  .pstep.numbers, .pstep.numbers.right { align-items: center; }
+  /* the lanterns hang low on the bridge, so their cards sit at the top */
+  .lantern-stop, .lantern-stop.right { align-items: flex-start; padding-top: 13vh; padding-bottom: 8vh; }
+  /* the project intro is long on a phone: arrive seeing the place and the title, then scroll into the rest */
+  .place .pstep.arrive, .place .pstep.arrive.right { align-items: flex-start; min-height: auto; padding-top: 60svh; padding-bottom: 16vh; }
+  .bar .back { padding: 0 12px; }
+  .bar .back .long { display: none; }
+  .bar .name { white-space: nowrap; }
+}
+.bar .back { white-space: nowrap; }
+.bar .back .short { display: none; }
+@media (max-width: 700px) {
+  .bar .back .short { display: inline; }
+  body.in-place .bar .name { display: none; }
+  body.in-place .bar .back { margin-right: auto; }
+}
+

@@ -1,0 +1,224 @@
+/* Sumi ink, brushed into the air. No boxes: the words sit on a soft ink wash drawn on .l1-layer. */
+
+body.ink {
+  /* the lake: indigo ink, lantern-gold accents */
+  --l1-text: #f3ebd7; --l1-muted: #cfcae6; --l1-accent: #f6bf4e; --l1-head: #f8efda; --l1-halo: rgba(9, 9, 34, .9);
+  --l1-btn: #f6bf4e; --l1-btn-text: #15122f; --l1-ghost: rgba(7, 7, 26, .86); --l1-ghost-text: #f3ebd7;
+}
+/* the scroll archive: sepia-black sumi on a washi bloom */
+body.ink[data-l1="archive"] {
+  --l1-text: #180e06; --l1-muted: #2e1f13; --l1-accent: #7e2210; --l1-head: #0f0804; --l1-halo: rgba(240, 229, 204, .98);
+  --l1-btn: #b3321b; --l1-btn-text: #fcf2df; --l1-ghost: rgba(38, 25, 15, .9); --l1-ghost-text: #f4e7cd;
+}
+/* the apothecary: jade herbal ink */
+body.ink[data-l1="apothecary"] {
+  --l1-text: #e7f1e9; --l1-muted: #b3d4c7; --l1-accent: #74dcc5; --l1-head: #f1f7ef; --l1-halo: rgba(5, 24, 21, .92);
+  --l1-btn: #5fc4b0; --l1-btn-text: #05201b; --l1-ghost: rgba(4, 22, 19, .88); --l1-ghost-text: #e7f1e9;
+}
+/* the rooftop bath: silvered moon-ink */
+body.ink[data-l1="roof"] {
+  --l1-text: #edf1fa; --l1-muted: #bac4e0; --l1-accent: #d3e5ff; --l1-head: #f7f9ff; --l1-halo: rgba(9, 13, 40, .92);
+  --l1-btn: #d6e2fa; --l1-btn-text: #0d1333; --l1-ghost: rgba(7, 10, 32, .88); --l1-ghost-text: #edf1fa;
+}
+/* the fox shrine: vermilion and black */
+body.ink[data-l1="shrine"] {
+  --l1-text: #f7ede2; --l1-muted: #dcc7b8; --l1-accent: #ff6d4c; --l1-head: #fff4e9; --l1-halo: rgba(14, 7, 9, .92);
+  --l1-btn: #e0412a; --l1-btn-text: #fff5ec; --l1-ghost: rgba(10, 5, 6, .88); --l1-ghost-text: #f7ede2;
+}
+
+/* hero lines hug their words, so each ink bloom is only as wide as its text */
+body.ink .hero { align-items: flex-start; }
+body.ink .hero > * { max-width: 100%; }
+body.ink .hero h1 { max-width: 12ch; }
+body.ink .hero p { max-width: 34ch; }
+
+/* two canvases under the words, over the painting and its shade: the wash is multiplied in, so it stains the
+   painting like ink soaking into paper (its lines still show through); the lights on top are screened, so they glow.
+   The archive's pale washi and dark spatter are laid on normally. */
+body.ink .l1-wash, body.ink .l1-layer { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+body.ink .l1-wash { mix-blend-mode: multiply; }
+body.ink .l1-layer { mix-blend-mode: screen; }
+body.ink[data-l1="archive"] .l1-wash, body.ink[data-l1="archive"] .l1-layer { mix-blend-mode: normal; }
+/* the archive's copy is small; give it a touch more weight so it holds on the washi */
+body.ink[data-l1="archive"] .panel :is(p, li) { font-weight: 500; }
+body.ink[data-l1="archive"] .panel, body.ink[data-l1="archive"] .panel h2 { text-shadow: 0 0 1px var(--l1-halo), 0 0 10px var(--l1-halo), 0 0 22px var(--l1-halo); }
+
+/* no boxes */
+body.ink .panel, body.ink .lantern-card, body.ink .lantern-card:hover, body.ink .lantern-card:focus-visible {
+  background: none; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+body.ink .panel { color: var(--l1-text); will-change: opacity, transform; }
+body.ink .panel, body.ink .hero > * { text-shadow: 0 0 2px var(--l1-halo), 0 1px 14px var(--l1-halo); }
+
+/* headings: painted in along the brush (a moving mask), with a little dry-brush texture in the strokes */
+body.ink .l1-ink {
+  -webkit-mask-image: var(--l1-wipe), var(--l1-grain); mask-image: var(--l1-wipe), var(--l1-grain);
+  -webkit-mask-size: 300% 100%, 320px 46px; mask-size: 300% 100%, 320px 46px;
+  -webkit-mask-repeat: no-repeat, repeat; mask-repeat: no-repeat, repeat;
+  -webkit-mask-position: calc((1 - var(--l1-r, 1)) * 100%) 0, 0 0; mask-position: calc((1 - var(--l1-r, 1)) * 100%) 0, 0 0;
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+body.ink .hero h1, body.ink .panel h2, body.ink .lantern-card b { color: var(--l1-head); }
+body.ink .panel h2 { text-shadow: 0 0 2px var(--l1-halo), 0 2px 18px var(--l1-halo); }
+/* a brush swash under the headings, drawn in the same direction */
+body.ink .panel h2::after, body.ink .panel.metric b::after {
+  content: ''; display: block; width: min(100%, 3.4em); height: .15em; margin-top: .14em; background: var(--l1-accent); opacity: .62;
+  -webkit-mask: var(--l1-stroke) center / 100% 100% no-repeat; mask: var(--l1-stroke) center / 100% 100% no-repeat;
+  transform: scaleX(var(--l1-r, 1)); transform-origin: left center;
+}
+body.ink .contact .panel h2::after { margin-inline: auto; transform-origin: center; }
+body.ink .panel.metric b::after { width: min(100%, 4.2em); height: .13em; }
+
+/* the spirit sigil beside each project title: brushed in light as the heading finishes, then it flickers softly
+   like a spirit-flame. Each is one line drawing (see SIGIL in look1.js). */
+body.ink .l1-seal {
+  display: inline-block; width: .74em; height: .74em; margin-left: .28em; vertical-align: -.02em; color: var(--l1-accent);
+  opacity: calc(.25 + .75 * var(--l1-s, 1)); text-shadow: none;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--l1-accent) 70%, transparent)) drop-shadow(0 0 12px color-mix(in srgb, var(--l1-accent) 35%, transparent));
+  animation: l1-flicker 5.2s ease-in-out infinite;
+}
+body.ink .l1-seal svg { display: block; width: 100%; height: 100%; overflow: visible; }
+body.ink .l1-seal path { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--l1-s, 1)); }
+body.ink .lantern-card .l1-seal { color: var(--c); filter: drop-shadow(0 0 4px var(--c)) drop-shadow(0 0 12px color-mix(in srgb, var(--c) 45%, transparent)); }
+body.ink[data-l1="archive"] .l1-seal { filter: none; animation: none; }
+body.ink .l1-keep { white-space: nowrap; }
+body.ink .l1-seal.mini { width: 22px; height: 22px; margin: 0; vertical-align: middle; opacity: 1; flex: none; color: var(--c); }
+body.ink .l1-seal.mini path { stroke-dashoffset: 0; }
+@keyframes l1-flicker {
+  0%, 100% { transform: translateY(0) rotate(-2deg); opacity: calc(.25 + .75 * var(--l1-s, 1)); }
+  30% { transform: translateY(-.06em) rotate(1.5deg); }
+  55% { opacity: calc(.25 + .62 * var(--l1-s, 1)); }
+  70% { transform: translateY(-.03em) rotate(-1deg); opacity: calc(.25 + .75 * var(--l1-s, 1)); }
+}
+
+/* small labels: lettered like a brush-written caption */
+body.ink .hero .eyebrow, body.ink .panel .kicker, body.ink .lantern-card .n, body.ink .place .panel h3 {
+  color: var(--l1-accent); font: 700 12.5px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase;
+}
+body.ink .lantern-card .n { color: var(--c); }
+body.ink[data-l1="archive"] .panel .kicker, body.ink[data-l1="archive"] .place .panel h3 { color: var(--l1-accent); }
+
+/* body copy fades in a beat behind its heading */
+body.ink .panel :is(p, ul, .links, .ways, .line, .where, .go, .all-projects, .what) { opacity: var(--l1-b, 1); }
+body.ink .hero p { color: var(--l1-text); }
+body.ink .hint { color: var(--l1-muted); }
+body.ink .place .more, body.ink .panel.metric .why { color: var(--l1-muted); }
+body.ink .place .lede, body.ink .panel.metric .what, body.ink .lantern-card .line { color: var(--l1-text); }
+body.ink .place .where, body.ink .lantern-card .where { color: var(--l1-muted); }
+body.ink .place .dot, body.ink .lantern-card .dot { background: none; box-shadow: none; border: 2px solid var(--l1-accent); width: 10px; height: 10px; }
+body.ink .lantern-card .dot { border-color: var(--c); }
+body.ink .about li::marker { color: var(--l1-accent); }
+
+/* what testing showed: the answer set off by one vertical brush stroke */
+body.ink .place .verdict {
+  position: relative; background: none; border-radius: 0; padding: 4px 0 4px 24px; margin-top: 10px;
+  color: var(--l1-head); font: 700 clamp(19px, 2vw, 23px)/1.5 var(--serif);
+}
+body.ink .place .verdict::before {
+  content: ''; position: absolute; left: 0; top: 2px; bottom: 2px; width: 8px; background: var(--l1-accent);
+  -webkit-mask: var(--l1-vstroke) center / 100% 100% no-repeat; mask: var(--l1-vstroke) center / 100% 100% no-repeat;
+  transform: scaleY(var(--l1-r, 1)); transform-origin: center top;
+}
+body.ink .panel.metric b { color: var(--l1-accent); }
+
+/* the analogy: one line that says what the picture is showing, lettered small in the place's light, with a short
+   brushed dash before it, like a caption written beside a painting */
+body.ink .place .analogy {
+  position: relative; margin: 6px 0 12px; padding-left: 26px; max-width: 34em;
+  color: var(--l1-accent); font: italic 600 clamp(15px, 1.35vw, 17px)/1.45 var(--serif);
+}
+body.ink .place .analogy::before {
+  content: ''; position: absolute; left: 0; top: .72em; width: 18px; height: 3px; background: var(--l1-accent); opacity: .8;
+  -webkit-mask: var(--l1-stroke) center / 100% 100% no-repeat; mask: var(--l1-stroke) center / 100% 100% no-repeat;
+  transform: scaleX(var(--l1-r, 1)); transform-origin: left center;
+}
+body.ink .place .metric .analogy { margin: 4px 0 8px; }
+
+/* buttons: written into the scene in light. The word is lettered in the place's light, a dry-brush stroke is drawn
+   under it (a slow glint runs along it), and a soft glow breathes behind it like a lantern. No filled shape. */
+body.ink .btn, body.ink .lantern-card .go {
+  --l1-g: var(--l1-btn);
+  position: relative; isolation: isolate; background: transparent; border: 0; border-radius: 0; box-shadow: none;
+  min-height: 48px; padding: 0 8px 0 4px; color: var(--l1-head); text-shadow: 0 0 2px var(--l1-halo), 0 0 12px var(--l1-halo);
+  font-weight: 700; letter-spacing: .04em;
+}
+body.ink .lantern-card .go { --l1-g: var(--c); color: var(--l1-head); margin-top: 8px; }
+/* the glow behind */
+body.ink .btn::before, body.ink .lantern-card .go::before {
+  content: ''; position: absolute; z-index: -1; inset: -6px -34px -2px -28px; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--l1-g) 55%, transparent), color-mix(in srgb, var(--l1-g) 18%, transparent) 55%, transparent);
+  opacity: calc(var(--l1-b, 1) * .9); animation: l1-breathe 4.6s ease-in-out infinite; transition: inset .4s, filter .4s;
+}
+/* the brush stroke under the word */
+body.ink .btn::after, body.ink .lantern-card .go::after {
+  content: ''; position: absolute; z-index: -1; left: -10px; right: -16px; top: calc(50% + .45em); height: 12px;
+  background: linear-gradient(100deg, var(--l1-g) 0 38%, color-mix(in srgb, var(--l1-g) 40%, white) 46%, var(--l1-g) 54% 100%) 0 0 / 260% 100%;
+  -webkit-mask: var(--l1-stroke) center / 100% 100% no-repeat; mask: var(--l1-stroke) center / 100% 100% no-repeat;
+  transform-origin: left center; transform: scaleX(var(--l1-b, 1)); opacity: .92;
+  animation: l1-glint 6s ease-in-out infinite; transition: height .35s, opacity .35s;
+}
+body.ink .btn:hover, body.ink .btn:focus-visible, body.ink .btn.primary:hover, body.ink .btn.primary:focus-visible,
+body.ink .lantern-card:hover .go, body.ink .lantern-card:focus-visible .go { background: transparent; color: var(--l1-head); }
+body.ink .btn:hover::before, body.ink .btn:focus-visible::before,
+body.ink .lantern-card:hover .go::before, body.ink .lantern-card:focus-visible .go::before { inset: -14px -46px -8px -40px; filter: brightness(1.5); }
+body.ink .btn:hover::after, body.ink .btn:focus-visible::after,
+body.ink .lantern-card:hover .go::after, body.ink .lantern-card:focus-visible .go::after { height: 16px; opacity: 1; }
+body.ink .ways, body.ink .hero .ctas { gap: 16px 44px; padding-left: 8px; }
+/* the quieter one: no glow, a thinner stroke in plain moonlight */
+body.ink .btn.ghost { --l1-g: var(--l1-muted); }
+body.ink .btn.ghost::before { opacity: 0; }
+body.ink .btn.ghost::after { height: 7px; opacity: .55; }
+body.ink .btn.ghost:hover::before, body.ink .btn.ghost:focus-visible::before { opacity: .5; }
+/* the archive: red ink on washi, nothing glows */
+body.ink[data-l1="archive"] .btn::before { background: radial-gradient(closest-side, var(--l1-halo), transparent); animation: none; }
+body.ink[data-l1="archive"] .btn { text-shadow: 0 0 1px var(--l1-halo), 0 0 10px var(--l1-halo); }
+@keyframes l1-breathe { 0%, 100% { transform: scale(1); opacity: calc(var(--l1-b, 1) * .75); } 50% { transform: scale(1.08, 1.14); opacity: var(--l1-b, 1); } }
+@keyframes l1-glint { 0%, 55% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+/* text links: a quick brush stroke underneath */
+body.ink .panel .links a, body.ink .all-projects a {
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+  color: var(--l1-head); text-decoration: none;
+}
+body.ink .panel .links a::after {
+  content: ''; position: absolute; z-index: -1; left: -6px; right: -8px; bottom: 7px; height: 8px; background: var(--l1-accent); opacity: .55;
+  -webkit-mask: var(--l1-stroke) center / 100% 100% no-repeat; mask: var(--l1-stroke) center / 100% 100% no-repeat;
+  transition: opacity .25s, height .25s;
+}
+body.ink .panel .links a:hover::after, body.ink .panel .links a:focus-visible::after { opacity: .9; height: 11px; }
+body.ink .all-projects { gap: 4px 14px; }
+body.ink .all-projects a { border: 0; background: none; padding: 0 6px 0 0; border-radius: 0; font: 700 15px var(--sans); }
+body.ink .all-projects a::before { content: none; }
+body.ink .all-projects a::after {
+  content: ''; position: absolute; z-index: -1; left: 28px; right: -4px; bottom: 8px; height: 7px; background: var(--c); opacity: 0;
+  -webkit-mask: var(--l1-stroke) center / 100% 100% no-repeat; mask: var(--l1-stroke) center / 100% 100% no-repeat;
+  transform: scaleX(.3); transform-origin: left; transition: opacity .25s, transform .35s;
+}
+body.ink .all-projects a:hover::after, body.ink .all-projects a:focus-visible::after { opacity: .7; transform: none; }
+
+/* the label over clickable scenery: a small ink blot instead of a box */
+body.ink .hot-label {
+  padding: 18px 34px; border: 0; border-radius: 50%; box-shadow: none; text-align: center;
+  background: radial-gradient(closest-side, var(--l1-halo) 0%, var(--l1-halo) 52%, transparent 100%);
+  color: var(--l1-text); text-shadow: 0 0 8px var(--l1-halo);
+}
+body.ink .hot-label b { color: var(--l1-accent); }
+body.ink .hot-label span { color: var(--l1-muted); }
+
+/* rooftop: silvered headings and numbers */
+body.ink[data-l1="roof"] .l1-ink {
+  background: linear-gradient(180deg, #ffffff 15%, #d4ddf2 55%, #9eacd2 100%); -webkit-background-clip: text; background-clip: text;
+  color: transparent; text-shadow: none;
+}
+
+@media (max-width: 700px) {
+  body.ink .panel { background: none; }
+  body.ink .l1-seal { width: .6em; height: .6em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.ink .l1-seal, body.ink .btn::before, body.ink .btn::after, body.ink .lantern-card .go::before, body.ink .lantern-card .go::after { animation: none; }
+  body.ink .btn::before, body.ink .panel .links a::after, body.ink .all-projects a::after { transition: none; }
+}
+body.ink[data-l1calm="1"] .l1-seal, body.ink[data-l1calm="1"] .btn::before, body.ink[data-l1calm="1"] .btn::after,
+body.ink[data-l1calm="1"] .lantern-card .go::before, body.ink[data-l1calm="1"] .lantern-card .go::after { animation: none; }
