@@ -153,6 +153,9 @@ def build(key, r, num):
     dest.mkdir(exist_ok=True)
     for f in ('reader.css','reader.js','paper.svg'):
         shutil.copyfile(HERE/f,dest/f)
+    if key in ('folio','cohort'):
+        for f in ('garden.js','garden.css'):
+            shutil.copyfile(HERE/f,dest/f)
     shutil.copyfile(ART/f'place-{r["art"]}.jpg',dest/f'{r["art"]}.jpg')
     for role in ('guide','companion','other'):
         file=r[role]+'.png'
