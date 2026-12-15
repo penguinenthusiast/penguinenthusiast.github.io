@@ -489,7 +489,7 @@ export async function createScene(canvas, api) {
   const lakePt = (x, d, out = new THREE.Vector3()) => out.set(x, LA * d + LB + 0.02, -d);
   const lakePlane = new THREE.Plane(new THREE.Vector3(0, 1, LA).normalize(), 0); lakePlane.constant = -LB / Math.hypot(1, LA);
   const uvOnLake = (x, d) => [x / frameW(d) + 0.5, VH - 0.02 + 7.2 / d];
-  const KOI_U = [0.56, 0.80], KOI_V = [0.755, 0.975];   // right of the boardwalk, short of the rock the fox sits on
+  const KOI_U = [0.56, 0.80], KOI_V = [0.755, 0.917];   // right of the boardwalk, short of the rock the fox sits on
   // The mask paints the rocks under the stone lantern (bottom right) as lake, so they are traced here by hand
   // (painting u, v) and count as dry land too.
   const ROCKS = [[0.757, 0.853], [0.771, 0.821], [0.801, 0.800], [0.849, 0.786], [0.890, 0.780], [0.918, 0.767], [1.0, 0.732],
@@ -516,21 +516,44 @@ export async function createScene(canvas, api) {
   // so the head keeps about a body-width clear, and the tail never sweeps over the stone.
   const RING = Array.from({ length: 10 }, (_, i) => [Math.cos(i / 10 * Math.PI * 2), Math.sin(i / 10 * Math.PI * 2)]);
   const nearRock = (u, v) => onRock(u, v) || RING.some(([a, b]) => onRock(u + a * 0.065, v + b * 0.045));
-  const openWater = (u, v) => waterAt(u, v) && waterAt(u + 0.014, v) && waterAt(u - 0.014, v) && waterAt(u, v + 0.012) && waterAt(u, v - 0.012) && !nearRock(u, v);
+  // The channel below the fox's rock narrows to less than a body width.
+  // Start banking before the nose can get into that pocket.
+  const bank = v => 0.80 - 0.078 * smooth(0.75, 0.84, v);
+  const openWater = (u, v) => u < bank(v) && waterAt(u, v) && waterAt(u + 0.014, v) && waterAt(u - 0.014, v) && waterAt(u, v + 0.012) && waterAt(u, v - 0.012) && !nearRock(u, v);
   // Koi are painted flat, so the shader gives them a body: rounder in the middle, see-through fins and tail,
   // a wet glint along the back, light from the rippling surface sliding over them, and lake colour with depth.
-  const koiVertex = `varying vec2 vU; varying vec3 vW; void main(){ vU = uv; vW = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
+  // The head steers around shore. Clip any overhanging fins or tail with the
+  // same shoreline, including the rock under the fox, in both render passes.
+  const shoreData = new Uint8Array(512 * 256);
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 512; x++) {
+    shoreData[y * 512 + x] = waterAt(0.5 + (x + 0.5) / 1024, 0.68 + (y + 0.5) / 800) ? 255 : 0;
+  }
+  const shoreMask = new THREE.DataTexture(shoreData, 512, 256, THREE.RedFormat);
+  shoreMask.minFilter = shoreMask.magFilter = THREE.LinearFilter;
+  shoreMask.needsUpdate = true;
+  const koiVertex = `varying vec2 vU, lakeUV; varying vec3 vW;
+    void main() {
+      vU = uv; vW = position;
+      vec3 world = (modelMatrix * vec4(position, 1.0)).xyz;
+      vec2 lake = vec2(0.5, 0.5) + vec2(world.x, -world.y) / (-world.z * vec2(${frameW(1)}, ${frameH(1)}));
+      lakeUV = (lake - vec2(0.5, 0.68)) / vec2(0.5, 0.32);
+      gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+    }`;
   const koiMat = (map) => new THREE.ShaderMaterial({
-    uniforms: { map: { value: map }, time: uniforms.time, depthK: { value: 0 } },
+    uniforms: { shoreMask: { value: shoreMask }, map: { value: map }, time: uniforms.time, beat: { value: 0 }, depthK: { value: 0 } },
     vertexShader: koiVertex,
     fragmentShader: /* glsl */`
-      uniform sampler2D map; uniform float time, depthK; varying vec2 vU; varying vec3 vW; ${NOISE}
+      uniform sampler2D map; uniform float time, beat, depthK; varying vec2 vU, lakeUV; varying vec3 vW; uniform sampler2D shoreMask; ${NOISE}
       // bright vein-like lines of light, as thrown by ripples onto things under water
       float caustic(vec2 p) { float n = noise(p) * 0.6 + noise(p * 2.1 + 3.7) * 0.4; return pow(1.0 - abs(n * 2.0 - 1.0), 3.0); }
       void main() {
         // seen through the surface: slow, gentle bending that belongs to the lake, so the fish swims under it
         vec2 lp = vW.xy * vec2(0.9, 2.2);
         vec2 uv = vU + (vec2(noise(lp + vec2(time * 0.25, 0.0)), noise(lp + vec2(5.2, time * 0.3))) - 0.5) * 0.012;
+        // A small paddle at the pectoral fin tips. Keep the roots fixed to the shoulders.
+        float paddle = smoothstep(0.22, 0.46, abs(vU.x - 0.5))
+                     * smoothstep(0.56, 0.66, vU.y) * (1.0 - smoothstep(0.76, 0.82, vU.y));
+        uv.y += 0.018 * paddle * sin(beat - 0.6 + (vU.x - 0.5) * 0.9);
         vec4 c = texture2D(map, uv);
         float across = abs(vU.x - 0.5) * 2.0;                     // 0 on the spine, 1 at the fin tips
         float body = 1.0 - smoothstep(0.32, 0.5, across);         // the body is the middle of the picture; fins stick out past it
@@ -538,7 +561,7 @@ export async function createScene(canvas, api) {
         // round the body: lit along the back, falling off toward the flanks
         float round = mix(0.68, 1.08, pow(1.0 - clamp(across / 0.42, 0.0, 1.0), 0.8));
         c.rgb *= mix(1.0, round, body);
-        float back = exp(-pow((vU.x - 0.5) / 0.05, 2.0)) * smoothstep(0.2, 0.35, vU.y) * (1.0 - smoothstep(0.75, 0.92, vU.y));
+        float back = exp(-pow(abs(vU.x - 0.5) / 0.05, 2.0)) * smoothstep(0.2, 0.35, vU.y) * (1.0 - smoothstep(0.75, 0.92, vU.y));
         c.rgb += back * 0.12 * vec3(0.9, 0.96, 1.0);
         // fins and tail are thin: paler and see-through
         float fin = max(1.0 - body, tail * 0.8);
@@ -549,7 +572,7 @@ export async function createScene(canvas, api) {
         // light from the ripples, fixed to the lake and drifting slowly, so it slides over the fish as it swims
         float ca = caustic(vW.xy * vec2(0.8, 1.9) + vec2(time * 0.12, -time * 0.08));
         c.rgb += ca * (0.12 - depthK * 0.05) * vec3(0.8, 0.95, 1.0) * c.a;
-        c.a *= 0.9 - depthK * 0.3;
+        c.a *= (0.9 - depthK * 0.3) * texture2D(shoreMask, lakeUV).r;
         if (c.a < 0.02) discard;
         gl_FragColor = c; ${OUT}
       }`,
@@ -557,49 +580,54 @@ export async function createScene(canvas, api) {
   });
   // each koi's soft shadow on the lake bed, a little below and to the right (the moon is up to the left)
   const koiShadowMat = (map) => new THREE.ShaderMaterial({
-    uniforms: { map: { value: map }, depthK: { value: 0 } },
+    uniforms: { shoreMask: { value: shoreMask }, map: { value: map }, depthK: { value: 0 } },
     vertexShader: koiVertex,
     fragmentShader: /* glsl */`
-      uniform sampler2D map; uniform float depthK; varying vec2 vU; varying vec3 vW;
+      uniform sampler2D map; uniform float depthK; varying vec2 vU, lakeUV; varying vec3 vW; uniform sampler2D shoreMask;
       void main() {
         // a blurry copy of the fish's outline (a small mipmap level), so it is one soft shape, not streaks
-        float a = texture2D(map, vU, 3.5).a;
+        float a = texture2D(map, vU, 3.5).a * texture2D(shoreMask, lakeUV).r;
         a *= (1.0 - smoothstep(0.32, 0.5, abs(vU.x - 0.5) * 2.0) * 0.6) * (0.42 - depthK * 0.2);
         if (a < 0.01) discard;
         gl_FragColor = vec4(0.02, 0.07, 0.09, a);
       }`,
     transparent: true, depthWrite: false, depthTest: false,
   });
-  // Seen from the painting's low eye level the lake is very foreshortened, so each koi is drawn tipped
-  // toward the camera: it swims in (x, w), where one unit of w looks as long on screen as TILT units of x.
-  const TILT = 0.55, wPerD = (d) => 14.4 * T / (d * TILT);
-  const SEG = 32;
-  const projectedHeading = (x, d, th) => Math.atan2(Math.sin(th), Math.cos(th) - x * Math.sin(th) / (d * wPerD(d)));
+  // Steer in the painting's lake coordinates. A mild foreshortening applies equally
+  // to motion and the body, so a fish swimming toward us keeps its proportions.
+  const TILT = 0.82, SEG = 32;
   // Quiet mode can hold the opening frame indefinitely. Space the silhouettes in the
   // painting, including their trailing bodies, even when the heads are at different depths.
   const starts = [];
-  function startKoi(L) {
-    let best, score = -1;
-    for (let i = 0; i < 48; i++) {
-      const d = 17.5 + Math.random() * 10, u = 0.60 + Math.random() * 0.16;
+  function startKoi(L, type) {
+    // Compose three separate opening silhouettes: below the inn, by the
+    // reflection and alongside the boardwalk. Subsequent strokes are free.
+    const [homeU, homeV] = [[0.645, 0.79], [0.745, 0.766], [0.665, 0.884]][type];
+    let best, score = -Infinity;
+    for (let i = 0; i < 96; i++) {
+      const d = floorDepth(homeV + (Math.random() - 0.5) * 0.056);
+      const u = homeU + (Math.random() - 0.5) * 0.08;
       const v = uvOnLake(0, d)[1], x = (u - 0.5) * frameW(d), th = Math.random() * Math.PI * 2;
-      if (!openWater(u, v)) continue;
-      const a = projectedHeading(x, d, th);
-      const line = [0, 0.42, 0.84].map(f => [u - f * L * Math.cos(a) / frameW(d), v + f * L * Math.sin(a) * TILT / frameH(d)]);
-      if (line.some(([s, t]) => t > 0.96 || !waterAt(s, t))) continue;
-      let gap = Infinity;
+      if (!openWater(u, v) || !openWater(u + Math.cos(th) * L * 0.4 / frameW(d), v - Math.sin(th) * L * 0.4 * TILT / frameH(d))) continue;
+      const line = [-0.72, -0.36, 0, 0.42, 0.84].map(f => [u - f * L * Math.cos(th) / frameW(d), v + f * L * Math.sin(th) * TILT / frameH(d)]);
+      if (line.some(([s, t]) => t > 0.95 || t < 0.735 || !waterAt(s, t) || onRock(s + 0.012, t + 0.012))) continue;
+      let gap = 0.105;
       for (const [s, t] of line) for (const [p, q] of starts) gap = Math.min(gap, Math.hypot((s - p) * ASPECT, t - q));
+      gap -= 0.35 * Math.hypot((u - homeU) * ASPECT, v - homeV);
       if (gap > score) { best = { x, d, th, line }; score = gap; }
-      if (gap > 0.072) break;
+      if (gap > 0.10) break;
     }
-    if (!best) return { x: 0.17 * frameW(22), d: 22, th: 0 };
+    if (!best) {
+      const d = floorDepth(homeV);
+      return { x: (homeU - 0.5) * frameW(d), d, th: type === 1 ? Math.PI : 0 };
+    }
     const { line, ...pose } = best;
     starts.push(...line);
     return pose;
   }
-  const koi = [[0, 1.0], [1, 0.85], [2, 0.95], [0, 0.75], [1, 0.7]].map(([type, scale], k) => {
+  const koi = [[0, 1.0], [1, 0.82], [2, 0.91]].map(([type, scale]) => {
     const tex = koiTex[type], aspect = tex.image.width / tex.image.height;
-    const L = 2.3 * scale, W = L * aspect;
+    const L = 1.86 * scale, W = L * aspect * 0.95;
     const pos = new Float32Array((SEG + 1) * 2 * 3), uv = [], idx = [];
     for (let i = 0; i <= SEG; i++) { uv.push(0, 1 - i / SEG, 1, 1 - i / SEG); if (i < SEG) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
     const g = new THREE.BufferGeometry();
@@ -607,85 +635,117 @@ export async function createScene(canvas, api) {
     const mesh = new THREE.Mesh(g, koiMat(tex)); mesh.frustumCulled = false; mesh.renderOrder = 4; scene.add(mesh);
     const shadow = new THREE.Mesh(g, koiShadowMat(tex)); shadow.frustumCulled = false; shadow.renderOrder = 3.9;
     shadow.position.set(0.22 * scale, -0.28 * scale, 0); scene.add(shadow);
-    return { mesh, shadow, pos, L, W, ...startKoi(L), w: 0, sp: 0.7, turn: 0, bend: 0, amp: 1, beat: Math.random() * 6, lazy: Math.random() * 6, wander: Math.random() * 100, target: null };
+    const start = startKoi(L, type);
+    const spine = new Float64Array(SEG).fill(start.th);
+    return { mesh, shadow, pos, L, W, ...start, spine, sp: 0.7, turn: 0, amp: 1, beat: Math.random() * 6, lazy: Math.random() * 6, wander: Math.random() * 100, target: null };
   });
   const steerKoi = (K, dt, t) => {
     // wander, stay in the open water right of the boardwalk, keep apart, and come to food
     const [u, v] = uvOnLake(K.x, K.d);
     let want = K.th + Math.sin(t * 0.37 + K.wander) * 0.9 + Math.sin(t * 0.11 + K.wander * 2) * 0.6;
     const cx = (KOI_U[0] + KOI_U[1]) / 2, cv = (KOI_V[0] + KOI_V[1]) / 2;
-    const out = Math.max(KOI_U[0] + 0.04 - u, u - KOI_U[1] + 0.04, KOI_V[0] + 0.02 - v, v - KOI_V[1] + 0.02);
-    const wet = (a, r) => { const x = K.x + Math.cos(a) * r, w = Math.sin(a) * r; return openWater(...uvOnLake(x, Math.min(31, Math.max(15, K.d + w / wPerD(K.d))))); };
+    const outsideU = u < KOI_U[0] + 0.04 || u > KOI_U[1] - 0.04;
+    const outsideV = v < KOI_V[0] + 0.02 || v > KOI_V[1] - 0.02;
+    const fw = frameW(K.d), fh = frameH(K.d) / TILT;
+    const wet = (a, r) => {
+      const pu = u + Math.cos(a) * r / fw, pv = v - Math.sin(a) * r / fh;
+      return pv > 0.743 && pv < KOI_V[1] && pu > 0.565 && openWater(pu, pv);
+    };
     const clear = (a, r) => wet(a, r * 0.33) && wet(a, r * 0.66) && wet(a, r);   // every step along the line, so a thin rock can't be skipped
-    const reach = K.L * 0.8, aground = !wet(K.th, 0);
-    let tx = null, td = null;
-    if (K.target && t < K.target.until) [tx, td] = K.target.at;
-    else if (out > 0 || aground) { tx = (cx - 0.5) * frameW(K.d); td = 7.2 / (cv - VH + 0.02); }
-    let speedWant = 0.55 + 0.35 * (0.5 + 0.5 * Math.sin(t * 0.23 + K.wander));
-    if (tx !== null) {
-      want = Math.atan2((td - K.d) * wPerD(K.d), tx - K.x); speedWant = 0.9;
-      if (K.target && t < K.target.until) {   // to food: hurry, then ease in as it gets close, and stop chasing once there
-        const dist = Math.hypot(tx - K.x, (td - K.d) * wPerD(K.d));
-        speedWant = 0.35 + 1.25 * smooth(0.2, 1.5, dist);
-        if (dist < 0.2) K.target = null;
+    const reach = K.L * 0.68, aground = !wet(K.th, 0);
+    const feeding = K.target && t < K.target.until && !aground;
+    let speedWant = 0.44 + 0.31 * (0.5 + 0.5 * Math.sin(t * 0.23 + K.wander));
+    if (feeding || aground || outsideU || outsideV) {
+      // Return along the nearest bank instead of pulling every fish to one point.
+      const tu = feeding ? K.target.at[0] : (aground || outsideU ? cx : u + Math.cos(K.th) / fw);
+      const tv = feeding ? K.target.at[1] : (aground || outsideV ? cv : v - Math.sin(K.th) / fh);
+      const dx = (tu - u) * fw, dy = (v - tv) * fh;
+      want = Math.atan2(dy, dx);
+      if (feeding) {
+        const dist = Math.hypot(dx, dy);
+        speedWant = 0.34 + 0.96 * smooth(0.18, 1.6, dist);
+        if (dist < 0.32) K.target = null;
       }
-    } else want = K.th + (want - K.th) * (0.5 * K.sp / K.L);   // wandering: no tighter a turn than its body can follow
-    for (const O of koi) if (O !== K) { const dx = K.x - O.x, dd = (K.d - O.d) * wPerD(K.d), r = Math.hypot(dx, dd); if (r < 2.6 && r > 0.001) want += Math.tanh(3 * Math.sin(Math.atan2(dd, dx) - K.th)) * 1.1 * (1 - r / 2.6); }
+    } else want = K.th + (want - K.th) * (0.5 * K.sp / K.L);
+    // Look ahead to the other fish's shoulders. Ease off the stroke and
+    // pass to one side before the two painted silhouettes merge.
+    const fx = Math.cos(K.th), fy = Math.sin(K.th);
+    for (const O of koi) if (O !== K) {
+      const [ou, ov] = uvOnLake(O.x, O.d);
+      const ahead = (O.sp * 0.85 - 0.32 * O.L) * K.d / O.d;
+      const dx = (ou - u) * fw + Math.cos(O.th) * ahead;
+      const dy = (v - ov) * fh + Math.sin(O.th) * ahead;
+      const along = fx * dx + fy * dy, across = fx * dy - fy * dx;
+      if (along < -0.55 || along > 2.6 || Math.abs(across) > 1.25) continue;
+      const yieldTo = smooth(-0.55, 0.05, along) * (1 - smooth(0.3, 2.6, along)) * (1 - smooth(0.15, 1.25, Math.abs(across)));
+      want -= (across < 0 ? -1 : 1) * yieldTo * (feeding ? 0.8 : 1.65);
+      speedWant *= 1 - 0.55 * yieldTo;
+    }
     // the shore: if the way it is going, or the way it wants to go, runs onto rock, it takes the nearest
     // heading to the one it wants that stays in open water (food included: it noses along the edge instead)
     let shore = false;
     if (aground || !clear(K.th, reach) || !clear(want, reach)) {
-      shore = true; let best = null;
+      shore = true; let best = clear(want, reach) ? want : null;
       for (let k = 1; k <= 9 && best === null; k++) for (const sg of [1, -1]) { const a = want + sg * k * 0.35; if (clear(a, reach)) { best = a; break; } }
-      want = best ?? K.th + Math.PI;   // boxed in: turn back the way it came, which was water
-      speedWant = Math.min(speedWant, 0.5);
+      want = best ?? Math.atan2((v - cv) * fh, (cx - u) * fw);
+      speedWant = Math.min(speedWant, 0.43);
     }
-    let diff = Math.atan2(Math.sin(want - K.th), Math.cos(want - K.th));
-    const maxTurn = shore ? 3.2 : 1.6;   // swing round harder at the shore
+    const diff = Math.atan2(Math.sin(want - K.th), Math.cos(want - K.th));
+    const maxTurn = shore ? 1.04 : 0.87;
     const turnGoal = Math.max(-maxTurn, Math.min(maxTurn, diff * 1.8));
-    K.turn += (turnGoal - K.turn) * (1 - Math.exp(-dt / (shore ? 0.065 : 0.2)));   // eases into a turn rather than snapping
+    K.turn += (turnGoal - K.turn) * (1 - Math.exp(-dt / (shore ? 0.16 : 0.29)));   // eases into a turn rather than snapping
     // a few beats, then a glide: it coasts on, slowing a little, instead of speeding up with a resting tail
-    const glide = Math.sin(t * 0.29 + K.wander * 3) > 0.45 && !shore && !(K.target && t < K.target.until);
+    const glide = Math.sin(t * 0.29 + K.wander * 3) > 0.45 && !shore && !feeding;
     if (glide) speedWant *= 0.78;
     K.th += K.turn * dt; K.sp += (speedWant - K.sp) * (1 - Math.exp(-dt / (shore ? 0.25 : glide ? 1.3 : 0.55)));
-    const dw = Math.sin(K.th) * K.sp * dt, nx = K.x + Math.cos(K.th) * K.sp * dt, nd = Math.min(31, Math.max(15, K.d + dw / wPerD(K.d)));
-    // and the water's edge is a wall: a stroke that would leave the water isn't taken, it just keeps turning
-    if (waterAt(...uvOnLake(nx, nd)) || !waterAt(...uvOnLake(K.x, K.d))) { K.x = nx; K.w += dw; K.d = nd; }
-    else K.sp *= 0.5;
-    // the body curves round a turn (how sharply: turn rate over speed), eased so it never kinks
-    const bendWant = Math.max(-1.4, Math.min(1.4, K.turn / Math.max(K.sp, 0.3) * K.L * 1.2)) / K.L;
-    K.bend += (bendWant - K.bend) * Math.min(1, dt * 3.5);
+    const nu = u + Math.cos(K.th) * K.sp * dt / fw;
+    const nv = v - Math.sin(K.th) * K.sp * dt / fh;
+    if (waterAt(nu, nv) && nv > 0.73 && nv < 0.96) {
+      K.d = floorDepth(nv);
+      K.x = (nu - 0.5) * frameW(K.d);
+    } else K.sp *= Math.exp(-dt * 7);
+    // A turn travels down the fish. Each joint follows the last, with little
+    // lag through the skull and more through the flexible back and tail.
+    // th is continuous across ±π, so there is no wrap when turning left.
+    const lag = Math.min(1.9, K.L / (0.36 + K.sp));
+    K.spine[0] = K.th;
+    for (let i = 1; i < SEG; i++) {
+      const tau = lag * (0.22 + 0.94 * smooth(0.08, 0.36, i / SEG)) / SEG;
+      K.spine[i] += (K.spine[i - 1] - K.spine[i]) * dt / (dt + tau);
+    }
     // beating harder when it hurries or turns, softly while it glides
-    K.amp += ((glide ? 0.35 : 0.6 + 0.4 * Math.min(1, K.sp / 0.9)) - K.amp) * Math.min(1, dt * 1.2);
+    K.amp += ((glide ? 0.35 : 0.6 + 0.4 * Math.min(1, K.sp / 0.9)) - K.amp) * (1 - Math.exp(-dt * 1.2));
     K.beat += dt * (2.0 + K.sp * 2.6 + Math.abs(K.turn) * 1.2) * (0.55 + 0.45 * K.amp);
     K.lazy += dt * 0.7;   // a slow, uneven sway under the beat, so no two strokes look alike
   };
-  const spineP = new THREE.Vector3(), spineQ = new THREE.Vector3();
-  const ax = new Float32Array(SEG + 1), ad = new Float32Array(SEG + 1), ang = new Float32Array(SEG);
+  const ang = new Float64Array(SEG), edge = new THREE.Vector3();
   const buildKoi = (K) => {
-    // A koi swims with its whole body: a soft wave, a little longer than the fish, runs from just behind the
-    // head to the tail and grows as it goes, so the head barely moves and the tail sweeps wide. Turning, the whole body curves in one smooth arc. The spine is laid
-    // out joint by joint from the head at fixed lengths, so the fish never stretches or kinks.
+    // Add the stroke as a tangent angle, never a stretch of the painted skin.
+    // The shoulders stay quiet while a slightly delayed beat fans the tail.
     const ds = K.L / SEG;
-    const lat = (f) => K.L * (Math.sin(K.beat - f * 5.0) * K.amp * (0.01 + 0.1 * Math.pow(f, 1.6))     // sideways sway of the body at f
-      + Math.sin(K.lazy - f * 2.2) * 0.022 * Math.pow(f, 1.3));
-    // Depth travel shifts the projected x of a fish away from the centre of the frame.
-    // Project its tangent into the same plane as the strip, before applying the body wave.
-    const heading = projectedHeading(K.x, K.d, K.th);
-    const yaw = Math.sin(K.beat + 0.6) * 0.05 * K.amp;                                                    // the head swings a touch the other way
-    ax[0] = K.x; ad[0] = K.w;
+    // The inner edge must still advance when a tail beat coincides with a turn.
+    const maxBend = 0.82 * ds / (K.W * 0.5);
     for (let i = 0; i < SEG; i++) {
-      const f0 = i / SEG, f1 = (i + 1) / SEG;
-      ang[i] = heading + yaw - K.bend * (i + 0.5) * ds - Math.atan2(lat(f1) - lat(f0), ds);
-      ax[i + 1] = ax[i] - Math.cos(ang[i]) * ds; ad[i + 1] = ad[i] - Math.sin(ang[i]) * ds;
+      const f = (i + 0.5) / SEG;
+      const flex = smooth(0.14, 1, f);
+      ang[i] = K.spine[i] + K.amp * (0.028 + 0.43 * flex * f) * Math.sin(K.beat - 5.9 * f)
+             + 0.034 * flex * Math.sin(K.lazy - 2.2 * f);
+      if (i) ang[i] = THREE.MathUtils.clamp(ang[i], ang[i - 1] - maxBend, ang[i - 1] + maxBend);
     }
-    const hw = K.W / 2, y0 = LA * K.d + LB + 0.02;
+    // Put each edge back on the actual lake plane. The tail stays in the
+    // water as the camera moves, instead of hovering at the head's depth.
+    const fw = frameW(K.d), fh = frameH(K.d) / TILT;
+    let [u, v] = uvOnLake(K.x, K.d);
     for (let i = 0; i <= SEG; i++) {
-      const a = i === 0 ? ang[0] : i === SEG ? ang[SEG - 1] : Math.atan2(Math.sin(ang[i - 1]) + Math.sin(ang[i]), Math.cos(ang[i - 1]) + Math.cos(ang[i]));
-      const nx = -Math.sin(a), nd = Math.cos(a);
-      spineP.set(ax[i] + nx * hw, y0 + (ad[i] + nd * hw - K.w) * TILT, -K.d); spineQ.set(ax[i] - nx * hw, y0 + (ad[i] - nd * hw - K.w) * TILT, -K.d);
-      K.pos.set([spineP.x, spineP.y, spineP.z, spineQ.x, spineQ.y, spineQ.z], i * 6);
+      const a = i === 0 ? ang[0] : i === SEG ? ang[SEG - 1] : (ang[i - 1] + ang[i]) * 0.5;
+      const du = -Math.sin(a) * K.W * 0.5 / fw, dv = -Math.cos(a) * K.W * 0.5 / fh;
+      for (let j = 0; j < 2; j++) {
+        const side = j ? -1 : 1, d = floorDepth(v + side * dv);
+        lakePt((u + side * du - 0.5) * frameW(d), d, edge).toArray(K.pos, i * 6 + j * 3);
+      }
+      if (i < SEG) { u -= Math.cos(ang[i]) * ds / fw; v += Math.sin(ang[i]) * ds / fh; }
     }
+    K.mesh.material.uniforms.beat.value = K.beat;
     K.mesh.geometry.attributes.position.needsUpdate = true;
     K.mesh.material.uniforms.depthK.value = K.shadow.material.uniforms.depthK.value = Math.min(1, Math.max(0, (K.d - 16) / 16));
   };
@@ -873,8 +933,13 @@ export async function createScene(canvas, api) {
     const x = lakeHit.x, d = -lakeHit.z, [u, v] = uvOnLake(x, d);
     if (u < KOI_U[0] - 0.03 || u > KOI_U[1] || v < KOI_V[0] - 0.02 || v > 1) return;
     ripple(u, v, 0.05); ripple(u, v, 0.03, 1.4);
-    koi.map((K) => [Math.hypot(K.x - x, K.d - d), K]).sort((a, b) => a[0] - b[0]).slice(0, 3)
-      .forEach(([, K], i) => { K.target = { at: [x + (i - 1) * 0.5, d + (i % 2) * 0.4], until: api.time + 4 + i }; });
+    const fw = frameW(d), fh = frameH(d) / TILT;
+    koi.map(K => {
+      const [ku, kv] = uvOnLake(K.x, K.d);
+      return [Math.hypot((ku - u) * fw, (kv - v) * fh), K];
+    }).sort((a, b) => a[0] - b[0]).slice(0, 3).forEach(([, K], i) => {
+      K.target = { at: [u + (i - 1) * 0.52 / fw, v - (i % 2) * 0.45 / fh], until: api.time + 4 + i };
+    });
   });
 
   // --- Steam: rises over the screen between the map and a place ---------------------------------------
