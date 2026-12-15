@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portfolio Lab</title>
+<meta name="description" content="Three biotech research projects, each one measuring whether a language model earned its place.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<!--
+  Every figure on this page carries data-src naming the project whose case study it came from.
+  tools/check_figures.py reads them back out and fails if a figure appears here that does not
+  appear verbatim in that case study. This page is not allowed to state a number its source does not.
+
+  LINKS: relative, so the page works from disk today. Once the handle is settled (decision D1),
+  the three hrefs below become absolute GitHub Pages URLs. That is the only change needed.
+-->
+<style>
+:root {
+  --bg: #f6f8fa; --surface: #ffffff; --fg: #1d2a33; --muted: #5a6b78; --line: #cfd8e0;
+  --accent: #2f6f7a; --accent-wash: #dceaec; --rule: #c2d2d6;
+  --serif: "Source Serif 4", Georgia, serif;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12181d; --surface: #1a2229; --fg: #e3e9ee; --muted: #9aabb8; --line: #33414c;
+    --accent: #7cbcc7; --accent-wash: #1d3337; --rule: #2a3d44; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12181d; --surface: #1a2229; --fg: #e3e9ee; --muted: #9aabb8; --line: #33414c;
+  --accent: #7cbcc7; --accent-wash: #1d3337; --rule: #2a3d44; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.65 var(--sans);
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+  overflow-x: hidden;
+}
+.wrap { max-width: 1000px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; line-height: 1.15; text-wrap: balance; }
+p { margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.eyebrow { font: 500 0.72rem/1.2 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+
+/* Hero */
+header.hero { padding-block: clamp(72px, 14vh, 150px) clamp(48px, 9vh, 90px); display: grid; gap: 26px; }
+header.hero h1 { font-size: clamp(2.3rem, 6.2vw, 4rem); max-width: 17ch; }
+header.hero .thesis { font-size: clamp(1.05rem, 2.2vw, 1.3rem); max-width: 60ch; color: var(--muted); font-family: var(--serif); }
+header.hero .thesis b { color: var(--fg); font-weight: 600; }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 10px 22px; font: 400 0.84rem/1.4 var(--mono); color: var(--muted); padding-top: 6px; }
+
+/* The spine: a rule that fills as you scroll */
+.spine { position: relative; padding-left: 38px; }
+.spine::before {
+  content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px;
+  background: var(--rule); border-radius: 2px;
+}
+.spine::after {
+  content: ""; position: absolute; left: 7px; top: 8px; width: 2px; border-radius: 2px;
+  height: calc(var(--fill, 0) * (100% - 16px)); background: var(--accent);
+  transition: height .18s linear;
+}
+@media (prefers-reduced-motion: reduce) { .spine::after { transition: none; } }
+@media (max-width: 680px) { .spine { padding-left: 26px; } .spine::before, .spine::after { left: 3px; } }
+
+/* Project panels */
+.proj { position: relative; padding-block: clamp(42px, 7vh, 72px); border-top: 1px solid var(--line); display: grid; gap: 22px; }
+.proj:first-of-type { border-top: none; }
+.proj::before {
+  content: ""; position: absolute; left: -38px; top: calc(clamp(42px, 7vh, 72px) + 8px);
+  width: 16px; height: 16px; border-radius: 50%; background: var(--bg);
+  border: 2px solid var(--rule); transition: border-color .3s ease, background .3s ease;
+}
+.proj.lit::before { border-color: var(--accent); background: var(--accent-wash); }
+@media (max-width: 680px) { .proj::before { left: -26px; width: 12px; height: 12px; } }
+
+.proj-head { display: grid; gap: 10px; }
+.proj h2 { font-size: clamp(1.6rem, 3.4vw, 2.1rem); }
+.proj .q { font-size: 1.05rem; color: var(--muted); max-width: 58ch; font-family: var(--serif); }
+.verdict { display: inline-flex; align-items: center; gap: 8px; align-self: start;
+  font: 500 0.74rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 7px 11px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); background: var(--accent-wash); }
+
+.headline { display: grid; gap: 8px; padding: 22px 24px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.headline .n { font-family: var(--serif); font-size: clamp(2.1rem, 5.4vw, 3rem); line-height: 1; letter-spacing: -0.01em; }
+.headline .n b { font-weight: 600; }
+.headline .say { color: var(--muted); max-width: 62ch; }
+
+.figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.figs div { display: grid; gap: 4px; align-content: start; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+.figs .fig { font-family: var(--mono); font-size: 1.05rem; font-weight: 500; }
+.figs small { color: var(--muted); font-size: 0.86rem; line-height: 1.45; }
+@media (max-width: 680px) { .figs { grid-template-columns: 1fr; } }
+
+.links { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 0.95rem; }
+.links a { font-weight: 500; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.links .sep { color: var(--line); }
+.links .pending { font: 400 0.8rem/1.4 var(--mono); color: var(--muted); }
+
+/* Method + footer */
+section.method { padding-block: clamp(48px, 8vh, 88px); border-top: 1px solid var(--line); display: grid; gap: 24px; }
+.method .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.method .cards div { padding: 18px 20px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); display: grid; gap: 6px; }
+.method .cards b { font-weight: 600; }
+.method .cards small { color: var(--muted); font-size: 0.9rem; line-height: 1.55; }
+@media (max-width: 680px) { .method .cards { grid-template-columns: 1fr; } }
+footer { padding-block: 32px 60px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; display: grid; gap: 6px; }
+
+/* Entrance, kept to one short rise and disabled for reduced motion */
+.rise { opacity: 0; transform: translateY(14px); transition: opacity .5s ease, transform .5s cubic-bezier(.2,0,0,1); }
+.rise.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .rise { opacity: 1; transform: none; transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">Portfolio Lab</div>
+  <h1>Three projects, three answers to the same question</h1>
+  <p class="thesis">Each one asks whether a language model earns its place in a real research workflow, and each one answers with a measurement rather than a demo. <b>One says yes and shows the margin. One says no and publishes the loss. One never asks, because the question does not arise.</b></p>
+  <div class="hero-meta">
+    <span>Oct–Nov 2026</span>
+    <span>Python · RDKit · FastAPI · React · survival analysis</span>
+    <span>Every result held out, pre-registered, or both</span>
+  </div>
+</header>
+
+<main class="spine">
+
+  <article class="proj rise" id="variant">
+    <div class="proj-head">
+      <div class="eyebrow">01 · Precision oncology</div>
+      <h2>Variant</h2>
+      <p class="q">Does this published evidence apply to this tumour? A cited brief from a frozen CIViC snapshot, where rules make every judgment about applicability and the model only reads messy input and writes prose.</p>
+      <span class="verdict">The model earned its place</span>
+    </div>
+    <div class="headline">
+      <div class="n"><b data-src="variant" class="fig">94%</b> of held-out cases correct, against <b data-src="variant" class="fig">60%</b> for rules alone</div>
+      <p class="say">Scored once on 30 cases written and labelled after the code was frozen and tagged, by a labeller with no access to the matcher. Then repeated on a second 30-case set after a disclosed iteration.</p>
+    </div>
+    <div class="figs">
+      <div><span class="fig" data-src="variant">0/366</span><small>Non-applying records ever shown as evidence, in the agent's held-out runs</small></div>
+      <div><span class="fig" data-src="variant">2351/2353</span><small>Citations matching the frozen snapshot exactly</small></div>
+      <div><span class="fig" data-src="variant">$0.0017</span><small>Per run, at a median of 7 seconds</small></div>
+    </div>
+    <div class="links">
+      <a href="../variant/docs/case-study.html">Read the case study</a>
+      <span class="sep">·</span><a href="../variant/docs/plans/">8 approved plans</a>
+      <span class="sep">·</span><span class="pending">repository link pending</span>
+    </div>
+  </article>
+
+  <article class="proj rise" id="ligand">
+    <div class="proj-head">
+      <div class="eyebrow">02 · Medicinal chemistry</div>
+      <h2>Ligand</h2>
+      <p class="q">Which compounds are worth the next screening slot against wild-type EGFR? A workbench that estimates potency for chemistry it has measured, and for everything else returns the analogues it has and no number.</p>
+      <span class="verdict">The model lost, and it was reported</span>
+    </div>
+    <div class="headline">
+      <div class="n">A fixed workflow beat the agent, which cost <b class="fig" data-src="ligand">$0.0128</b> and took <b class="fig" data-src="ligand">10,944</b> ms</div>
+      <p class="say">The agent never got the science wrong — every outcome matched the gate and no refusal was talked out of. It also added nothing the tools were not already doing. That the boring version might win was written down as an acceptable outcome before either was built.</p>
+    </div>
+    <div class="figs">
+      <div><span class="fig" data-src="ligand">2,420</span><small>Cross-chemotype pairs measured, of which none clear the similarity threshold — so the gate is a membership test, not a grade</small></div>
+      <div><span class="fig" data-src="ligand">0.70</span><small>The threshold, frozen before the held-out series was ever scored, and deliberately not adjustable in the interface</small></div>
+      <div><span class="fig" data-src="ligand">82</span><small>Analogues across four chemotypes, every row audited against the paper behind it</small></div>
+    </div>
+    <div class="links">
+      <a href="../ligand/docs/case-study.html">Read the case study</a>
+      <span class="sep">·</span><a href="../ligand/docs/plans/">8 approved plans</a>
+      <span class="sep">·</span><a href="https://claude.ai/artifact/GCNzAoG2CjgzATBiDtt5ux">Try the screens</a>
+      <span class="sep">·</span><span class="pending">repository link pending</span>
+    </div>
+  </article>
+
+  <article class="proj rise" id="cohort-atlas">
+    <div class="proj-head">
+      <div class="eyebrow">03 · Clinical biostatistics</div>
+      <h2>Cohort Atlas</h2>
+      <p class="q">Does gene expression add prognostic information beyond a clinical index already in use? One cohort, one endpoint, one horizon, all fixed in a committed pre-registration before any model was fitted.</p>
+      <span class="verdict">No model to ask about</span>
+    </div>
+    <div class="headline">
+      <div class="n">Expression adds <b class="fig" data-src="cohort_atlas">0.013</b> concordance, and the interval contains zero</div>
+      <p class="say">The pre-registration committed to publishing that as readily as a positive result, which is the only reason the commitment was worth making. Using every one of the 19,850 genes adds nothing either, which answers the obvious objection.</p>
+    </div>
+    <div class="figs">
+      <div><span class="fig" data-src="cohort_atlas">1,793</span><small>Patients in the model cohort, from METABRIC, chosen over a lung cohort on observed deaths rather than headcount</small></div>
+      <div><span class="fig" data-src="cohort_atlas">0.032</span><small>The pre-declared secondary endpoint did win — and the headline still did not move, as decided in writing beforehand</small></div>
+      <div><span class="fig" data-src="cohort_atlas">0.119</span><small>What a declared control found expression predicting: death from other causes, which it has no business predicting</small></div>
+    </div>
+    <div class="links">
+      <a href="../cohort_atlas/docs/case-study.html">Read the case study</a>
+      <span class="sep">·</span><a href="../cohort_atlas/docs/plans/">7 approved plans</a>
+      <span class="sep">·</span><a href="../cohort_atlas/docs/explorer/index.html">Open the cohort explorer</a>
+      <span class="sep">·</span><span class="pending">repository link pending</span>
+    </div>
+  </article>
+
+</main>
+
+<section class="method">
+  <div class="eyebrow">Method</div>
+  <h2>What the three have in common</h2>
+  <div class="cards">
+    <div><b>Plans approved before code</b><small>Twenty-three planning pages, each one reviewed and approved before the work it describes was written. They are published alongside the results, including the decisions that were wrong.</small></div>
+    <div><b>Held out, or pre-registered, or both</b><small>Two 30-case benchmarks labelled after the code was frozen and hashed. A similarity gate calibrated and frozen before the held-out series was scored. An endpoint, horizon and acceptance rule committed before the first model was fitted.</small></div>
+    <div><b>Negative results published</b><small>An agent that lost to a hard-coded loop. A prognostic increment whose interval contains zero. A control that fired and took back a win. None of it was quietly dropped.</small></div>
+    <div><b>Mistakes kept in the record</b><small>Each project lists what it got wrong and how it was caught — a negative control that failed, a leak that made results worse rather than better, a guard that rejected correct work, figures that drifted in prose. The lists are not trimmed.</small></div>
+  </div>
+</section>
+
+<footer>
+  <div>Every figure above is bound by a test to the case study it came from: this page may not state a number its source does not.</div>
+  <div>Research tools. They summarise published evidence and measured data for human review, and do not recommend treatment.</div>
+</footer>
+
+</div>
+
+<script>
+// Two small behaviours, both optional: the spine fills with scroll progress through the
+// projects, and each panel rises once. Both are skipped under prefers-reduced-motion.
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var spine = document.querySelector('.spine');
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.proj'));
+  if (!spine || !panels.length) return;
+
+  if (reduce) { panels.forEach(function (p) { p.classList.add('in', 'lit'); }); return; }
+
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); }
+        e.target.classList.toggle('lit', e.isIntersecting);
+      });
+    }, { rootMargin: '0px 0px -45% 0px' });
+    panels.forEach(function (p) { io.observe(p); });
+  } else {
+    panels.forEach(function (p) { p.classList.add('in'); });
+  }
+
+  var ticking = false;
+  function fill() {
+    ticking = false;
+    var r = spine.getBoundingClientRect();
+    var h = window.innerHeight || document.documentElement.clientHeight;
+    var p = (h * 0.5 - r.top) / Math.max(r.height, 1);
+    spine.style.setProperty('--fill', Math.max(0, Math.min(1, p)).toFixed(3));
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(fill); }
+  }, { passive: true });
+  window.addEventListener('resize', fill);
+  fill();
+})();
+</script>
+</body>
+</html>
