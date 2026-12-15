@@ -53,7 +53,7 @@ export function installJournal(site, spirits, found) {
     <p>Choose a lantern to visit its room, or go straight to the research.</p></div>
     <div class="entries">${PROJECTS.map((p,i)=>`<div class="entry" style="--c:${p.color}">
       <a class="enter" href="#/work/${p.key}" data-key="${p.key}">
-        <span class="index-no">${pad(i+1)}</span><span><strong>${p.title}</strong><small>${p.finding}</small></span>${icon('arrow')}
+        <span class="index-no">${pad(i+1)}</span><span><strong>${p.title}</strong><small>${p.line}</small></span>${icon('arrow')}
       </a>
       <a class="direct" href="${p.href}" aria-label="${p.title} case study">Case study ${icon('diagonal')}</a>
     </div>`).join('')}</div>

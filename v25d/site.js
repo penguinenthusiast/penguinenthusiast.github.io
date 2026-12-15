@@ -22,16 +22,15 @@ const TEMPLATE = () => `
   <section class="hero" id="top" data-stop>
     <div class="eyebrow"><i></i>Biotech &amp; AI research</div>
     <h1>Micaela<br>Montinola<span class="stamp" aria-hidden="true"><img src="crest.svg" alt=""></span></h1>
-    <p>I build software for cancer research and test where AI helps, where it fails, and when to leave it out.</p>
-    <div class="ctas"><a class="btn primary" href="#work">Explore my work ${icon('arrow')}</a><a class="btn ghost" href="#contact">Get in touch ${icon('diagonal')}</a></div>
-    <div class="hint"><a href="#work">${icon('down')} Scroll to cross the lake</a><span>Tap a spirit to collect a token</span></div>
+    <p>I build software that helps scientists research cancer and new medicines, and I test whether the AI inside it really helps.</p>
+    <div class="ctas"><a class="btn primary" href="#work">See the work ${icon('arrow')}</a><a class="btn ghost" href="#contact">Get in touch ${icon('diagonal')}</a></div>
+    <div class="hint"><a href="#work">${icon('down')} Scroll to cross the lake</a><span>Tap a spirit to collect its token; follow a floating light to step inside.</span></div>
   </section>
   <section class="bridge" id="work" data-stop>
     <article class="panel">
-      <div class="kicker">Selected work · 01–04</div>
       <h2>The lantern bridge</h2>
-      <p>Each lantern holds a research question. Open one to see what I built and what the tests showed.</p>
-      <nav class="all-projects" aria-label="All projects">${PROJECTS.map((p) => `<a href="#/work/${p.key}" data-key="${p.key}" style="--c:${p.color}"><span>${p.title}<small>${p.finding}</small></span>${icon('arrow')}</a>`).join('')}</nav>
+      <p>${PROJECTS.length} tools I built for cancer and drug research. Each one helps researchers answer a question faster, and each was tested honestly, including whether the AI in it actually helped. Walk the bridge: every lantern leads to its own corner of the lake. The bathhouse has doors of its own, too.</p>
+      <nav class="all-projects" aria-label="All projects">${PROJECTS.map((p) => `<a href="#/work/${p.key}" data-key="${p.key}" style="--c: ${p.color}">${p.title}</a>`).join('')}</nav>
     </article>
   </section>
   ${PROJECTS.map((p, i) => `
@@ -40,8 +39,8 @@ const TEMPLATE = () => `
       <span class="n">Lantern ${pad(i + 1)} · ${p.field}</span>
       <b>${p.title}</b>
       <span class="line">${p.line}</span>
-      <span class="finding">${p.finding}</span>
-      <span class="go">Visit ${PLACES[placeOf(p)].name.replace(/^The /,'the ')} ${icon('arrow')}</span>
+      <span class="where"><span class="dot"></span>${PLACES[placeOf(p)].name}</span>
+      <span class="go">Enter <span aria-hidden="true">›</span></span>
     </a>
   </section>`).join('')}
   <section class="about" id="about" data-stop>
@@ -65,7 +64,6 @@ const TEMPLATE = () => `
   </section>
 </main>
 <main id="place" class="place" hidden></main>
-<nav class="chapters" aria-label="Project sections" hidden>${['Overview','Result','Numbers','Sources'].map((label,i)=>`<button data-step="${i}">${label}</button>`).join('')}</nav>
 <footer class="foot">Micaela Montinola · Original bathhouse artwork made with Nano Banana 3</footer>`;
 
 const PLACE = (p, i) => {
@@ -78,16 +76,20 @@ const PLACE = (p, i) => {
     <article class="panel">
       <div class="kicker">Lantern ${pad(i + 1)} · ${p.field}</div>
       <h2 id="place-title" tabindex="-1">${p.title}</h2>
-      <p class="lede">${p.what}</p>
-      <p class="finding">${p.finding}</p>
-      <div class="links">${linksFor(p)}</div>
+      <p class="lede">${p.line}</p>
+      ${say(story.arrive)}
+      <h3>What it does</h3>
+      <p>${p.what}</p>
+      <h3>Why it helps</h3>
+      <p>${p.helps}</p>
+      <p class="where"><span class="dot" style="--c: ${p.color}"></span>${PLACES[placeOf(p)].name}</p>
     </article>
   </section>
   <section class="pstep ${side}" data-stop>
-    <article class="panel"><div class="kicker">${p.title} · What testing showed</div><p class="verdict">${p.verdict}</p><p class="more">${p.verdictMore}</p>${say(story.verdict)}</article>
+    <article class="panel"><div class="kicker">What testing showed</div>${say(story.verdict)}<p class="verdict">${p.verdict}</p><p class="more">${p.verdictMore}</p></article>
   </section>
   <section class="pstep numbers ${side}" data-stop aria-label="Key numbers">
-    ${p.metrics.map(([b, s, why], k) => `<article class="panel metric"><div class="kicker">${p.title} · Number ${k + 1} of ${p.metrics.length}</div><b>${b}</b><span class="what">${s}</span><p class="why">${why}</p>${say(story.numbers?.[k])}</article>`).join('')}
+    ${p.metrics.map(([b, s, why], k) => `<article class="panel metric"><div class="kicker">Number ${k + 1} of ${p.metrics.length}</div>${say(story.numbers?.[k])}<b>${b}</b><span class="what">${s}</span><p class="why">${why}</p></article>`).join('')}
   </section>
   <section class="pstep leave ${side}" data-stop>
     <article class="panel">
@@ -114,7 +116,6 @@ export async function startSite(createScene) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const map = document.getElementById('map'), place = document.getElementById('place');
   const backChip = site.querySelector('.bar .back'), mapNav = site.querySelector('.map-nav');
-  const chapters = site.querySelector('.chapters');
   const mist = document.createElement('div'); mist.className = 'mist'; document.body.append(mist);
   const look = ink;
   document.body.classList.add('ink');
@@ -145,7 +146,7 @@ export async function startSite(createScene) {
   const quietBtn = document.getElementById('quiet');
   const syncQuiet = () => {
     quietBtn.setAttribute('aria-pressed', String(state.quiet));
-    quietBtn.title = state.quiet ? 'Resume motion' : 'Quiet mode';
+    quietBtn.title = state.quiet ? 'Wake the spirits' : 'Quiet mode';
     quietBtn.innerHTML = icon(state.quiet ? 'sun' : 'moon') + '<span>' + quietBtn.title + '</span>';
     document.documentElement.classList.toggle('quiet', state.quiet);
   };
@@ -265,7 +266,6 @@ export async function startSite(createScene) {
       place.querySelector('#place-title').focus({ preventScroll: true });
       document.title = `${p.title} · ${profile.name}`;
     }
-    chapters.hidden = state.view === 'map';
     bubbleFor = null; bubble.style.opacity = '0';
     document.body.classList.toggle('in-place', state.view !== 'map');
     try { look?.view?.(lookCtx); collect(); } catch (e) { console.error('look view failed', e); }
@@ -301,10 +301,6 @@ export async function startSite(createScene) {
     }
     open(spot.to);
   }
-  chapters.addEventListener('click', e => {
-    const b = e.target.closest('[data-step]');
-    if (b) act({ to: 'step:' + b.dataset.step });
-  });
   journal.addEventListener('click', e => {
     const a = e.target.closest('a');
     if (!a) return;
@@ -354,15 +350,6 @@ export async function startSite(createScene) {
       return;
     }
     if (!state.quiet) state.time += dt;
-    if (!chapters.hidden) {
-      const y = scrollY + innerHeight * 0.5;
-      let active = 0;
-      for (let i = 1; i < stops.length; i++) if (stops[i].offsetTop <= y) active = i;
-      if (chapters.dataset.active !== String(active)) {
-        chapters.dataset.active = String(active);
-        [...chapters.children].forEach((b,i) => i === active ? b.setAttribute('aria-current','step') : b.removeAttribute('aria-current'));
-      }
-    }
     state.stopTarget = stopFromScroll();
     const k = state.quiet ? 1 : 1 - Math.exp(-dt * 3.2); // inertia
     state.stop += (state.stopTarget - state.stop) * k;

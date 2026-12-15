@@ -46,7 +46,7 @@ export const PLACE_SCENES = {
     extras: [{ file: 'scroll-spirit.png', kind: 'peek', at: [0.40, 0.643], clipU: 0.3955, w: 0.075, reach: 0.62, period: 11 }],
     hotspots: [
       { rect: [0.53, 0.27, 0.71, 0.60], label: 'The scroll shelves', sub: 'What testing showed', to: 'step:1' },
-      { rect: [0.72, 0.12, 0.99, 0.80], label: 'The tasselled scrolls', sub: 'How citations were checked', to: 'step:2', metric: 1 },
+      { rect: [0.72, 0.12, 0.99, 0.80], label: 'The tasselled scrolls', sub: 'The key numbers, explained', to: 'step:2' },
       { rect: [0.52, 0.62, 0.70, 0.78], label: 'The unrolled scroll', sub: 'What one case costs', to: 'step:2', metric: 2 },
       { rect: [0.40, 0.31, 0.50, 0.64], to: 'next', sub: 'Down the hallway' },
       { rect: [0.01, 0.10, 0.26, 0.72], to: 'map', sub: 'Out through the shoji' },
@@ -122,7 +122,7 @@ export const PLACE_SCENES = {
         aim: [0.48, 0.489, 0], show: { kind: 'count', size: 0.009, step: 0.07, color: [255, 214, 140],
           at: [[0.325, 0.425], [0.376, 0.425], [0.429, 0.425], [0.48, 0.425], [0.549, 0.434], [0.593, 0.434], [0.638, 0.434],
                [0.325, 0.489], [0.376, 0.489], [0.429, 0.489], [0.48, 0.489], [0.549, 0.505], [0.593, 0.505], [0.638, 0.505]] } },
-      verdict: { say: 'The kettle takes its time. A fixed sequence of steps reached the same decisions much faster.',
+      verdict: { say: 'The AI was the slow kettle: it got there, but a plain recipe gave the same answers about 3,000 times faster, for free.',
         aim: [0.382, 0.60, 0], show: { kind: 'glow', at: [[0.382, 0.60, 0.07]], color: [255, 190, 120] } },
       numbers: [
         { say: 'Four jars, four chemical families: 82 compounds, each one checked by hand.',
@@ -176,7 +176,7 @@ export const PLACE_SCENES = {
     story: {
       arrive: { say: 'The standard score is the moon everyone can see. The genetic test is a costly telescope. Does it see any further?',
         aim: [0.62, 0.152, 0], show: { kind: 'glow', at: [[0.62, 0.152, 0.07]], color: [220, 230, 255] } },
-      verdict: { say: 'The two waterlines mark the scores, 0.699 and 0.712. Look closely to see the difference.',
+      verdict: { say: 'Like pouring one cup into this spring: the level rose from 0.699 to 0.712, too little to tell from no change.',
         aim: [0.585, 0.775, 0], show: { kind: 'line', step: 1.1,
           width: 3.4, lines: [[0.47, 0.792, 0.70, 0.792], [0.47, 0.781, 0.70, 0.781]], colors: [[190, 210, 245], [255, 214, 140]] } },
       numbers: [
@@ -237,7 +237,7 @@ export const PLACE_SCENES = {
     story: {
       arrive: { say: 'Like the fox messengers of this shrine, Folio only carries back what it truly found.',
         aim: [0.627, 0.52, 0], show: { kind: 'glow', at: [[0.627, 0.53, 0.075]] } },
-      verdict: { say: 'Each tablet stands for a question. The four red marks show where Folio found too little evidence.',
+      verdict: { say: 'Eleven wish tablets each asked about one exact change. Seven were answered; four got an honest “not found”.',
         aim: [0.86, 0.515, 0],
         // the first 11 of the 18 tablets, row by row: 7 answered (gold), then the 4 it declined (a vermilion mark)
         show: { kind: 'count', lit: 7, off: 'cross', color: [255, 214, 140], offColor: [255, 96, 60], step: 0.22, size: 0.012,
