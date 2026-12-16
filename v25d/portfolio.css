@@ -139,6 +139,7 @@ html.reading { overflow:hidden; }
   .bar .name img { width:36px; height:36px; }
 }
 @media (max-width:700px) {
+  .ledger-rows dd b { display:block; }
   :root { --edge:clamp(21px,6vw,34px); }
   .bar { gap:13px; padding:10px 16px; }
   .bar .name { gap:8px; }
@@ -219,7 +220,28 @@ html.reading { overflow:hidden; }
 
 /* About me · "Things I'm curious about": painted ema (wooden wish tablets) hung on the boardwalk rope.
    Each tablet sways on its own slow clock so the row never moves in step; quiet mode and reduced motion hold them still. */
-.about .interests-title { margin:20px 0 0; font:700 13px/1.3 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--l1-accent, var(--gold)); }
+/* Background: a short ledger, like the bathhouse's guest book. Degree or purpose on the left, brush-ruled rows. */
+.ledger { margin-top:16px; }
+.about .ledger-title,.about .interests-title { margin:18px 0 0; font:700 13px/1.3 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--l1-accent, var(--gold)); }
+.about .ledger-title:first-child { margin-top:0; }
+.ledger-rows { margin:6px 0 0; padding:0; }
+.ledger-rows > div { display:grid; grid-template-columns:minmax(0,8.6em) minmax(0,1fr); gap:2px 14px; align-items:baseline; padding:4px 0;
+  border-top:1px solid transparent; border-image:linear-gradient(90deg,#ffe2a800,#ffe2a85c 12%,#ffe2a83d 70%,#ffe2a800) 1; }
+.ledger-rows > div:last-child { border-bottom:1px solid transparent; }
+.ledger-rows dt { font:600 14px/1.4 var(--sans); color:#ffdb9b; }
+.ledger-rows.studies > div { grid-template-columns:minmax(0,2.6em) minmax(0,1fr); }
+.ledger-rows dd { margin:0; font-size:.92em; line-height:1.4; }
+.ledger-rows dd b { font:700 1.04em/1.3 var(--serif); color:var(--l1-text, var(--paper)); margin-right:.5em; }
+.ledger-rows dd span { color:#e9e3d6; }
+.toolkit dd { color:#f3ecdf; }
+/* wide panels: the four tool groups as a 2×2 grid, label over tools, to keep About within one screen */
+@media (min-width:701px) {
+  .ledger-rows.toolkit { display:grid; grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr); column-gap:22px; align-items:start; }
+  .toolkit > div { grid-template-columns:1fr; gap:0; }
+  .toolkit > div:nth-last-child(2) { border-bottom:1px solid transparent; }
+}
+@media (max-width:700px) { .toolkit > div { grid-template-columns:1fr; gap:0; } }
+.ledger .links { margin-top:10px; }
 .about .interests { display:flex; flex-wrap:wrap; justify-content:center; margin:0; padding:0; list-style:none; }
 .about .interests li { position:relative; margin:0; flex:0 0 20%; min-width:0; box-sizing:border-box; padding:13px 5px 4px; text-align:center; }
 .interests li::before { /* this tablet's stretch of the twisted rope; neighbours join into one line */

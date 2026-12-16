@@ -19,6 +19,21 @@ const INTERESTS = [   // [name, line, painted tablet in ../art/ema-<id>.png]
   ['Science communication', 'Research in plain words, no jargon required.', 'scicomm'],
 ];
 
+// "Background" under About me, kept like the bathhouse's guest ledger: degrees, then tools grouped by what they're for.
+const STUDIES = [   // [degree, school, field]
+  ['M.S.', 'Boston University', 'Applied Data Analytics · AI &amp; Machine Learning'],
+  ['B.S.', 'Cal Poly Pomona', 'Biotechnology'],
+];
+const TOOLKIT = [   // [what for, tools]
+  ['Code &amp; data', ['Python', 'SQL', 'pandas', 'NumPy']],
+  ['ML &amp; statistics', ['scikit-learn', 'LLM evaluation', 'Survival analysis']],
+  ['Science &amp; search', ['RDKit', 'BM25', 'MedCPT']],
+  ['Build &amp; show', ['FastAPI', 'React', 'Tableau', 'Git']],
+];
+// The résumé PDF, once it's exported (a path from this page, e.g. '../docs/resume.pdf'). While it's null the
+// "Read my résumé" links under Background and Send a lantern stay hidden, so nothing points at a missing file.
+const RESUME = null;
+
 const TEMPLATE = () => `
 <header class="bar">
   <a class="name" href="#top" aria-label="Micaela Montinola, home"><img src="crest.svg" alt=""><span>Portfolio Lab</span></a>
@@ -59,7 +74,17 @@ const TEMPLATE = () => `
       <h2>How I work</h2>
       <p>Hi, I’m Micaela! I build tools that turn data into answers people can check. Biotech and healthcare are where I’ve spent the most time, but I follow interesting questions wherever they lead, including games, media and markets.</p>
       <p>I set the test before building the model, keep unseen cases for evaluation, and publish the mistakes alongside the results. Sometimes the simplest tool wins.</p>
-      <div class="skills">Python · RDKit · FastAPI · React · Survival analysis</div>
+      <div class="ledger">
+        <h3 class="ledger-title">Background</h3>
+        <dl class="ledger-rows studies">${STUDIES.map(([deg, school, what]) => `
+          <div><dt>${deg}</dt><dd><b>${school}</b><span>${what}</span></dd></div>`).join('')}
+        </dl>
+        <h3 class="ledger-title">Toolkit</h3>
+        <dl class="ledger-rows toolkit">${TOOLKIT.map(([group, tools]) => `
+          <div><dt>${group}</dt><dd>${tools.join(' · ')}</dd></div>`).join('')}
+        </dl>${RESUME ? `
+        <div class="links"><a href="${RESUME}">Read my résumé ${icon('diagonal')}</a></div>` : ''}
+      </div>
       <h3 class="interests-title">Things I’m curious about</h3>
       <ul class="interests">${INTERESTS.map(([name, line, art], i) => `
         <li style="--i: ${i}"><img class="ema" src="../art/ema-${art}.png" alt="" width="124" height="119" loading="lazy" decoding="async"><b>${name}</b><span class="why">${line}</span></li>`).join('')}
@@ -74,7 +99,7 @@ const TEMPLATE = () => `
       <h2>Send a lantern</h2>
       <p>Curious about a project, have an idea to bounce around, or just want to talk data, games or biotech? Come say hi! I’m also open to new roles and collaborations, so if you’re building something interesting, I’d love to hear about it.</p>
       <a class="mail" href="mailto:${profile.email}">${profile.email} ${icon('diagonal')}</a>
-      <div class="links"><a href="${profile.github}">GitHub ${icon('diagonal')}</a><a href="${profile.linkedin}">LinkedIn ${icon('diagonal')}</a><a href="#top">Back to the lake ↑</a></div>
+      <div class="links"><a href="${profile.github}">GitHub ${icon('diagonal')}</a><a href="${profile.linkedin}">LinkedIn ${icon('diagonal')}</a>${RESUME ? `<a href="${RESUME}">Résumé ${icon('diagonal')}</a>` : ''}<a href="#top">Back to the lake ↑</a></div>
     </article>
   </section>
 </main>
