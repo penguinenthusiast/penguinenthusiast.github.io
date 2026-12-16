@@ -109,7 +109,7 @@ export async function createScene(canvas, api) {
   const [bg, house, walk, mask, ...castTex] = await Promise.all([
     loadTexture('bg.jpg', renderer), loadTexture('bathhouse.png', renderer), loadTexture('boardwalk.png', renderer),
     loadTexture('bg-mask.png', renderer), ...Object.values(CAST).map((c) => loadTexture(c.file, renderer)),
-    loadTexture('koi-kohaku.png', renderer), loadTexture('koi-gold.png', renderer), loadTexture('koi-showa.png', renderer), loadTexture('crane-gouache.png', renderer),
+    loadTexture('koi-kohaku.png', renderer), loadTexture('koi-gold.png', renderer), loadTexture('koi-showa.png', renderer), loadTexture('crane-flap.png', renderer),
   ]);
   mask.colorSpace = THREE.NoColorSpace;
   const koiTex = castTex.slice(-4, -1), craneTex = castTex[castTex.length - 1];

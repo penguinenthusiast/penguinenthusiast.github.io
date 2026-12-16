@@ -90,7 +90,7 @@ export function preloadPlace(cfg, renderer) {
       bg, fg,
       ...cfg.spirits.map((s) => loadTexture(CAST[s.id].file, renderer)),
       Promise.all((cfg.extras || []).map((x) => loadTexture(x.file, renderer).catch(() => null))),
-      cfg.cranes ? loadTexture('crane-gouache.png', renderer).catch(() => null) : null,
+      cfg.cranes ? loadTexture('crane-flap.png', renderer).catch(() => null) : null,
     ]).catch((e) => { pending.delete(cfg.id); throw e; }));
   }
   return pending.get(cfg.id);
