@@ -238,19 +238,29 @@ html.reading { overflow:hidden; }
 @keyframes ema-sway { from { transform:rotate(-2.2deg); } to { transform:rotate(2.2deg); } }
 
 /* Contact: the bathhouse's penguin receptionist rides a little cloud desk beside the contact note.
-   The cloud drifts and trails mist, the penguin waves in bursts (two painted poses) and blinks (a painted eye patch),
-   its wisp companion bobs on its own, and stars twinkle around it. Hover makes it wave without stopping.
+   The cloud's lower half is its own layer, rippled by a slowly shifting SVG turbulence (#cloud-flow) so it billows
+   like mist, blended under the penguin so the desk and everything on it stay still. A pale spirit-light glows round
+   the whole figure and flickers unevenly, like the lanterns. The penguin waves in bursts (two painted poses, never
+   both at once), blinks (a painted eye patch), its wisp bobs on its own and stars twinkle. Hover keeps it waving.
    Quiet mode and reduced motion hold everything still. */
 .contact .panel { position:relative; }
 .receptionist { --w:clamp(210px,18.5vw,280px); position:absolute; left:calc(100% + 4px); bottom:-30px; width:var(--w); aspect-ratio:1; margin:0; }
+.receptionist svg { position:absolute; }
 .receptionist .ride { position:absolute; inset:0; animation:cloud-ride 6.4s ease-in-out infinite; }
 .receptionist .ride::after { /* mist trailing off the cloud */
   content:''; position:absolute; left:14%; right:10%; bottom:4%; height:16%; border-radius:50%; z-index:-1;
   background:radial-gradient(closest-side,#e9e4ff59,#b9b6d622 60%,transparent); filter:blur(7px); animation:cloud-mist 6.4s ease-in-out infinite; }
-.receptionist img { position:absolute; display:block; height:auto; filter:brightness(.92) saturate(.95); }
-.receptionist .pose { inset:0; width:100%; filter:brightness(.92) saturate(.95) drop-shadow(0 12px 16px #04061ab8) drop-shadow(0 0 26px #9ee6ff26); }
+.receptionist .body { position:absolute; inset:0; filter:drop-shadow(0 0 9px #9ee6ff30);
+  animation:spirit-flicker 3.7s ease-in-out infinite; }
+.receptionist img { position:absolute; display:block; height:auto; }
+.receptionist .cloud,.receptionist .pose { inset:0; width:100%; filter:brightness(.92) saturate(.95); }
+/* the lower cloud ripples; the poses fade out over it just under the desk items, so there's never a gap */
+.receptionist .cloud { filter:brightness(.92) saturate(.95) url(#cloud-flow);
+  -webkit-mask:linear-gradient(transparent 62%,#000 64%); mask:linear-gradient(transparent 62%,#000 64%); }
+.receptionist .pose { -webkit-mask:linear-gradient(#000 64%,transparent 74%); mask:linear-gradient(#000 64%,transparent 74%); }
+.receptionist .rest { animation:flipper-rest 5.6s step-end infinite; }
 .receptionist .wave { opacity:0; animation:flipper-wave 5.6s step-end infinite; }
-.receptionist .eyes { left:37.987%; top:15.57%; width:31.544%; opacity:0; animation:eye-blink 4.3s step-end 1.7s infinite; }
+.receptionist .eyes { left:37.987%; top:15.57%; width:31.544%; opacity:0; filter:brightness(.92) saturate(.95); animation:eye-blink 4.3s step-end 1.7s infinite; }
 .receptionist .wisp { left:74.497%; top:18.255%; width:16.51%; filter:drop-shadow(0 0 10px #9ee6ffaa);
   animation:wisp-bob 2.9s ease-in-out infinite, wisp-glow 1.7s ease-in-out infinite alternate; }
 .receptionist i { position:absolute; width:9px; aspect-ratio:1; background:#ffd98a; opacity:0; filter:drop-shadow(0 0 4px #f6bf4e);
@@ -261,17 +271,34 @@ html.reading { overflow:hidden; }
 .receptionist i:nth-of-type(4) { left:12%; top:88%; width:6px; animation-delay:-.9s; animation-duration:2.6s; }
 .receptionist i:nth-of-type(5) { left:86%; top:12%; width:6px; animation-delay:-2.8s; animation-duration:3.8s; }
 .receptionist:hover .wave { animation:flipper-wave-on .5s step-end infinite; }
+.receptionist:hover .rest { animation:flipper-rest-on .5s step-end infinite; }
 .receptionist:hover .wisp { animation-duration:1.2s, .8s; }
 @keyframes cloud-ride { 0%,100% { transform:translateY(0) rotate(-.6deg); } 50% { transform:translateY(-9px) rotate(.8deg); } }
 @keyframes cloud-mist { 0%,100% { transform:translateX(-6%) scaleX(1); opacity:.9; } 50% { transform:translateX(5%) scaleX(1.12); opacity:.55; } }
+/* uneven, lantern-like: mostly a low glow with small swells and dips */
+@keyframes spirit-flicker {
+  0%,100% { filter:drop-shadow(0 0 8px #9ee6ff2b); }
+  13% { filter:drop-shadow(0 0 12px #9ee6ff4d); }
+  21% { filter:drop-shadow(0 0 9px #9ee6ff33); }
+  37% { filter:drop-shadow(0 0 15px #9ee6ff57); }
+  46% { filter:drop-shadow(0 0 10px #9ee6ff36); }
+  63% { filter:drop-shadow(0 0 13px #9ee6ff47); }
+  71% { filter:drop-shadow(0 0 7px #9ee6ff24); }
+  86% { filter:drop-shadow(0 0 11px #9ee6ff40); }
+}
 @keyframes flipper-wave { 0% { opacity:0; } 52% { opacity:1; } 57% { opacity:0; } 62% { opacity:1; } 67% { opacity:0; } 72% { opacity:1; } 77% { opacity:0; } }
+@keyframes flipper-rest { 0% { opacity:1; } 52% { opacity:0; } 57% { opacity:1; } 62% { opacity:0; } 67% { opacity:1; } 72% { opacity:0; } 77% { opacity:1; } }
 @keyframes flipper-wave-on { 0% { opacity:0; } 50% { opacity:1; } }
+@keyframes flipper-rest-on { 0% { opacity:1; } 50% { opacity:0; } }
 @keyframes eye-blink { 0% { opacity:0; } 94% { opacity:1; } 98% { opacity:0; } }
 @keyframes wisp-bob { 0%,100% { transform:translate(0,0) rotate(-4deg); } 30% { transform:translate(3px,-8px) rotate(3deg); } 65% { transform:translate(-2px,-3px) rotate(-1deg); } }
 @keyframes wisp-glow { from { filter:drop-shadow(0 0 6px #9ee6ff80) brightness(.95); } to { filter:drop-shadow(0 0 14px #9ee6ffd0) brightness(1.12); } }
 @keyframes star-twinkle { 0%,100% { opacity:0; transform:scale(.4) rotate(0); } 45%,55% { opacity:.95; transform:scale(1) rotate(25deg); } }
 html.quiet .interests .ema,html.quiet .receptionist *,html.quiet .receptionist .ride::after { animation:none !important; }
 html.quiet .receptionist .wave,html.quiet .receptionist .eyes { opacity:0; }
+html.quiet .receptionist .rest { opacity:1; }
+html.quiet .receptionist .cloud { display:none; }
+html.quiet .receptionist .pose { -webkit-mask:none; mask:none; }
 html.quiet .receptionist i { opacity:.7; }
 @media (max-width:1180px) {
   .receptionist { position:relative; left:auto; bottom:auto; --w:min(190px,48vw); margin:-6px auto 0; }
@@ -290,4 +317,4 @@ html.quiet .receptionist i { opacity:.7; }
   .interests .why { font-size:14px; }
   .receptionist { --w:min(170px,46vw); }
 }
-@media (prefers-reduced-motion:reduce) { .interests .ema,.receptionist *,.receptionist .ride::after { animation:none !important; } .receptionist .wave,.receptionist .eyes { opacity:0; } .receptionist i { opacity:.7; } }
+@media (prefers-reduced-motion:reduce) { .interests .ema,.receptionist *,.receptionist .ride::after { animation:none !important; } .receptionist .wave,.receptionist .eyes { opacity:0; } .receptionist .rest { opacity:1; } .receptionist .cloud { display:none; } .receptionist .pose { -webkit-mask:none; mask:none; } .receptionist i { opacity:.7; } }

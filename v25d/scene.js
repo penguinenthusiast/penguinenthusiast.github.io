@@ -772,7 +772,9 @@ export async function createScene(canvas, api) {
   };
 
   // --- Cranes crossing the sky (crane.js) ------------------------------------------------------
-  const cranes = makeCranes({ scene, tex: craneTex, toWorld: imgToWorld, frameW, flock: [[0, 0.075, 0.11, 56], [1.6, 0.125, 0.085, 58]] });
+  // Their path dips to the top roof, so they're drawn over the bathhouse layer (order 2) rather than behind it:
+  // behind it, the roof painted over a bird mid-crossing. Still under the boardwalk, lanterns and spirits.
+  const cranes = makeCranes({ scene, tex: craneTex, toWorld: imgToWorld, frameW, flock: [[0, 0.075, 0.11, 56], [1.6, 0.125, 0.085, 58]], order: 2.5 });
 
   // --- Fireflies --------------------------------------------------------------------------------
   const N = 150, ffPos = new Float32Array(N * 3), ffSeed = new Float32Array(N), ffHome = [];
