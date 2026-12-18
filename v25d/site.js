@@ -54,7 +54,7 @@ const TEMPLATE = () => `
   <section class="bridge" id="work" data-stop>
     <article class="panel">
       <h2>The lantern bridge</h2>
-      <p>${PROJECTS.length} tools I built for cancer and drug research. Each one helps researchers answer a question faster, and each was tested honestly, including whether the AI in it actually helped. Walk the bridge: every lantern leads to its own corner of the lake. The bathhouse has doors of its own, too.</p>
+      <p>${PROJECTS.length} tools I built for health research, from cancer genes to drug discovery to hospital beds. Each one helps someone answer a question faster, and each was tested honestly, including whether the AI in it actually helped. Walk the bridge: every lantern leads to its own corner of the lake. The bathhouse has doors of its own, too.</p>
       <nav class="all-projects" aria-label="All projects">${PROJECTS.map((p) => `<a href="#/work/${p.key}" data-key="${p.key}" style="--c: ${p.color}">${p.title}</a>`).join('')}</nav>
     </article>
   </section>
