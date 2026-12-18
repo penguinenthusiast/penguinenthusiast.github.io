@@ -58,7 +58,20 @@ ROOMS = {
                ("Abstract", "The short summary at the beginning of a research paper."),
                ("Retrieval", "Finding and ranking passages that might help answer the question."),
                ("Declined", "Folio did not have enough evidence for the specific claim. The reader can still inspect the broader sources.")],
-        trail="Overview|The decision|The data|The baselines|The gate|The writer|Held-out results|What it can do|Limits|Where I was wrong|Next steps|Try it")
+        trail="Overview|The decision|The data|The baselines|The gate|The writer|Held-out results|What it can do|Limits|Where I was wrong|Next steps|Try it"),
+    "bedline": dict(title="Bedline", room="The resting hall", subject="Critical-care operations",
+        art="bath", guide="lantern", companion="paper-lantern", other="moth-spirit", name="lantern spirit",
+        q="If we could predict how long each patient will stay, how many hospital beds would that actually save?",
+        result="s5", method="s3", limits="s7",
+        heading="Six beds hiding in the uncertainty",
+        takeaway="Used the normal way \u2014 one predicted number per patient \u2014 the model says a ward needs 13.81 beds. The same patients really fill 19.88. The missing six were never in the prediction; they were in how wrong it can be.",
+        caption="Beds filled over one simulated year",
+        explain="Twenty-eight lanterns, one per bed; a lit lantern is a bed in use. Both rows take the same eight arrivals a day for a year. The only difference is whether each patient\u2019s stay is the single number the model predicted, or the stay that patient really had.",
+        terms=[("Length of stay", "How long a patient stays in intensive care, from admission to discharge."),
+               ("Point estimate", "A single predicted number, carrying no sense of how wrong it might be."),
+               ("Occupancy", "How many beds are in use at once. It depends both on how long people stay and on how often they arrive."),
+               ("Simulation", "Running a year of invented admissions many times over, to see the range of bed counts that could follow.")],
+        trail="Overview|The decision|The data|The boundary|The model|What it is worth|Where it earns its place|Limits|Where I was wrong|Try it")
 }
 NOTES = {
     "variant": (
@@ -76,7 +89,11 @@ NOTES = {
     "folio": (
         "A gene is like a book title. A particular change is like a sentence in that book. Finding the title alone can’t tell you what the sentence says.",
         "Compare the two examples. Even a perfect list of relevant papers can leave the exact question unanswered.",
-        "A citation tells you where a statement came from. You still need to check whether the statement describes that source accurately.")
+        "A citation tells you where a statement came from. You still need to check whether the statement describes that source accurately."),
+    "bedline": (
+        "A prediction and a plan are different things. Knowing roughly when each guest will leave is not the same as knowing how many beds to keep.",
+        "Compare the two rows. Same patients, same arrivals; the only change is whether each stay is one number or a range.",
+        "An average tells you where the middle is. It says nothing about how far the edges reach \u2014 and beds are filled by the edges.")
 }
 
 ICONS = dict(back='M21 12H3m7-7-7 7 7 7',right='M3 12h18m-7-7 7 7-7 7',down='M12 3v18m-7-7 7 7 7-7',
@@ -94,6 +111,21 @@ def graphic(key):
         return '<div class="bh-clocks">'+''.join(f'''<div><svg viewBox="0 0 72 77" aria-hidden="true"><path d="M29 3h14m-7 0v8M12 15l5 6M9 18l7-6"/><circle cx="36" cy="43" r="30"/><circle class="bh-ticks" cx="36" cy="43" r="25"/><path d="M36 43L{x} {y}"/><circle cx="36" cy="43" r="2"/></svg><div><span>{label}</span><b>{val} ms</b></div></div>''' for label,val,x,y in [('Fixed steps','3',36,23),('AI agent','10,944',54,35)])+'</div>'
     if key == 'cohort':
         return '''<div class="bh-interval"><span>−0.002</span><span>+0.027</span><i></i><b>+0.013</b></div><div class="bh-key">95% confidence interval &nbsp; · &nbsp; Dashed line at zero</div>'''
+    if key == 'bedline':
+        def beds(lit, total=28):
+            out = []
+            for i in range(total):
+                frac = min(1.0, max(0.0, lit - i))
+                if frac >= 1:   out.append('<i class="on"></i>')
+                elif frac > 0:  out.append(f'<i class="half" style="--fill:{frac * 100:.0f}%"></i>')
+                else:           out.append('<i></i>')
+            return '<div class="bh-bedrow">' + ''.join(out) + '</div>'
+        low, high, total = 13.81, 19.88, 28
+        left, width = low / total * 100, (high - low) / total * 100
+        return (beds(low) + f'<div class="bh-bedlabel"><span>Using the model\u2019s predictions</span><b>{low}</b></div>'
+                + beds(high) + f'<div class="bh-bedlabel"><span>What really happens</span><b>{high}</b></div>'
+                + f'<div class="bh-gapwrap"><i class="bh-gap" style="width:{width:.1f}%;margin-left:{left:.1f}%"></i>'
+                  '<span>six beds the prediction never saw</span></div>')
     return '<div class="bh-ema">'+''.join(f'''<svg viewBox="0 0 36 49" aria-hidden="true" class="{'bh-no' if i>=7 else 'bh-yes'}"><path d="M18 13Q10 0 18 1Q26 1 18 13" fill="none"/><path d="M2 18L18 7L34 18V46H2Z"/><path d="M2 21L18 11L34 21M2 42H34" fill="none" opacity=".5"/><circle cx="18" cy="15" r="1.4"/><path d="{'M12 25l12 12M12 37l12-12' if i>=7 else 'M10 31l6 6 10-13'}" fill="none" stroke-width="2.5"/></svg>''' for i in range(11))+'''</div><div class="bh-counts"><span>7 exact matches</span><span>4 broader only</span></div>'''
 
 def block(key,r,num,ids):
@@ -168,9 +200,11 @@ def build(key, r, num):
 <script defer src="bathhouse/reader.js"></script>
 </head>''')
         text=text.replace('<body>',f'<body data-room="{key}">\n<!-- bathhouse:begin --><!-- bathhouse:end -->')
-        if key=='cohort':
+        if key in ('cohort','bedline'):
+            # The editorial layout: sections live in .wrap, so reader.js needs a .bh-pages to append into.
             text=text.replace('<header class="mast">','<header class="mast" id="overview">')
             text=text.replace('<div class="wrap">','<div class="wrap">\n  <div class="bh-pages">').replace('</footer>\n\n</div>', '</footer>\n  </div>\n</div>')
+        if key=='cohort':
             text=text.replace('  function targetProgress() {', """  window.addEventListener('study-motion', function (event) {
     reduced = event.detail.quiet;
     if (reduced) {

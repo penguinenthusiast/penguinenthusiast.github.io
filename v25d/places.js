@@ -254,6 +254,67 @@ export const PLACE_SCENES = {
     },
   },
 
+  // The resting hall: a tatami room, its shoji door open onto the steaming baths. Three futons are laid out
+  // and two more stand folded (the cut-out). The futons are the story, and they are on the left, so the
+  // words sit on the right here and every stop frames its subject in the clear left of the screen.
+  bath: {
+    bg: 'place-bath-clean.jpg', clean: true, fg: 'place-bath-fg.png', fgRect: [0.1815, 0.621, 0.3344, 0.7566],
+    horizon: 0.42, wall: 0.74, near: 10, far: 20, panel: 'right',
+    sway: [[0.355, 0.31, 0.515, 0.44], [0.915, 0.35, 0.965, 0.48]], swayAmp: 0.003,   // the lanterns beyond the door, the one on the veranda
+    lights: [
+      [0.53, 0.60, 0.13, 0x5fc4b0, 0.5],                  // the pool, lit from under the water
+      [0.368, 0.358, 0.035, 0xff7a40, 0.5], [0.422, 0.399, 0.03, 0xff7a40, 0.45], [0.499, 0.382, 0.035, 0xff7a40, 0.5],   // red lanterns through the door
+      [0.94, 0.44, 0.06, 0xffc06a, 0.5],                  // the seed-pod lantern on the veranda
+      [0.155, 0.73, 0.07, 0xffb347, 0.55],                // the paper floor lantern by the futons
+      [0.10, 0.40, 0.12, 0xffd9a0, 0.25],                 // the shoji lit from behind, far left
+      [0.55, 0.82, 0.18, 0xf6bf4e, 0.3],                  // gold spilling through the door across the tatami
+    ],
+    steam: [
+      { at: [0.55, 0.57], size: 0.10, n: 10, rise: 1.9, life: 6, opacity: 0.35 },              // off the pool
+      { at: [0.53, 0.45], size: 0.12, n: 5, rise: 1.0, life: 8, opacity: 0.12, spread: 2.0 },  // haze in the doorway
+      { at: [0.43, 0.86], size: 0.02, n: 5, rise: 1.4, life: 3.5, opacity: 0.3 },              // the teapot on the tray
+    ],
+    water: [[0.425, 0.57, 0.64, 0.635]],                  // the pool surface only
+    spirits: [
+      { id: 'lantern', path: [[0.25, 0.57]], w: 0.07, float: true, roam: 0.04 },               // just over the folded futons, against the bare wall
+      { id: 'makura', path: [[0.50, 0.90]], w: 0.075, float: true, roam: 0.03 },                // on the lit tatami, between the tea tray and the door
+    ],
+    // a moth come in to the paper floor lantern
+    extras: [{ file: 'moth-spirit.png', kind: 'hover', at: [0.17, 0.63], w: 0.05, roam: 0.05, speed: 0.2, dip: 0.03, period: 14, glow: 0xc9bdf5, glowStrength: 0.3 }],
+    hotspots: [
+      { rect: [0.0, 0.77, 0.48, 1.0], label: 'The laid-out futons', sub: 'What testing showed', to: 'step:1' },
+      { rect: [0.18, 0.62, 0.335, 0.757], label: 'The folded futons', sub: 'The key numbers, explained', to: 'step:2' },
+      { rect: [0.355, 0.22, 0.648, 0.70], to: 'map', sub: 'Out through the baths to the lake' },
+      { rect: [0.05, 0.12, 0.15, 0.66], to: 'next', sub: 'A paper screen lit for the next lantern' },
+    ],
+    stops: [
+      { u: 0.40, v: 0.53, z: 1.1, side: 1 }, { u: 0.30, v: 0.76, z: 1.5, side: 1 },
+      { u: 0.34, v: 0.74, z: 1.4, side: 1 }, { u: 0.22, v: 0.48, z: 1.3, side: 1 },
+    ],
+    story: {
+      arrive: { say: 'Like a night nurse counting beds: knowing roughly when each guest will leave is not the same as knowing how many beds to keep.',
+        aim: [0.53, 0.58, 0], show: { kind: 'glow', at: [[0.53, 0.60, 0.12]], color: [120, 220, 200] } },
+      verdict: { say: 'Planning from one predicted number per patient asks for 13.81 beds. The same patients really fill 19.88.',
+        aim: [0.30, 0.80, 0], show: { kind: 'glow', at: [[0.28, 0.84, 0.17]], color: [246, 191, 78] } },
+      numbers: [
+        // two marks on the door's threshold: guessing the usual stay (lilac) and the model (gold), 4.3% shorter
+        { say: 'Two hours closer than guessing the usual stay, across 1,595 stays. Real, and small.',
+          aim: [0.43, 0.712, 0], show: { kind: 'line', step: 0.3, width: 4.5,
+            lines: [[0.36, 0.712, 0.50, 0.712], [0.36, 0.737, 0.494, 0.737]],
+            colors: [[201, 189, 245], [246, 191, 78]] } },
+        // six lights on the folded futons: the beds that were never in the prediction
+        { say: 'Six beds were never in the prediction. They were in the spread around it.',
+          aim: [0.26, 0.69, 0], show: { kind: 'count', size: 0.013, step: 0.12, color: [169, 154, 232],
+            at: [[0.215, 0.665], [0.255, 0.665], [0.295, 0.665], [0.225, 0.715], [0.265, 0.715], [0.305, 0.715]] } },
+        // the same two marks at true scale: the spread moves the bed count 6.55, the model 0.46
+        { say: 'Drop the spread and the bed count moves 6.55. Swap the whole model and it moves 0.46.',
+          aim: [0.43, 0.712, 0], show: { kind: 'line', step: 0.3, width: 4.5,
+            lines: [[0.36, 0.712, 0.50, 0.712], [0.36, 0.737, 0.3698, 0.737]],
+            colors: [[201, 189, 245], [246, 191, 78]] } },
+      ],
+    },
+  },
+
   corridor: {
     bg: 'place-corridor.jpg', fg: null, panel: 'right',
     near: 10, far: 40,

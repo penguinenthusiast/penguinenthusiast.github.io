@@ -45,6 +45,7 @@ const INK = {
   apothecary: { wash: [20, 58, 52],    bleed: [60, 170, 140], washA: 0.9,  bleedA: 0.45, grain: 0.14, fleck: [140, 236, 206], flecks: 10, mode: 'rise',    thread: [111, 214, 191] },
   roof:       { wash: [28, 34, 80],    bleed: [140, 160, 220], washA: 0.9, bleedA: 0.4,  grain: 0.10, fleck: [236, 243, 255], flecks: 30, mode: 'star',    thread: [214, 228, 255], end: 'stars' },
   shrine:     { wash: [44, 18, 20],    bleed: [210, 60, 36],  washA: 0.92, bleedA: 0.5,  grain: 0.14, fleck: [255, 132, 84],  flecks: 12, mode: 'rise',    thread: [255, 112, 80] },
+  bath:       { wash: [25, 20, 54],    bleed: [112, 96, 196], washA: 0.9,  bleedA: 0.46, grain: 0.12, fleck: [201, 189, 245], flecks: 11, mode: 'rise',    thread: [169, 154, 232] },
 };
 INK.corridor = INK.lake;
 // A spirit sigil per project, brushed in light beside its title:
@@ -52,11 +53,13 @@ INK.corridor = INK.lake;
 //   Ligand       a musubi, the sacred binding knot (a compound binding its target)
 //   Cohort Atlas the moon with two stars (the rooftop sky, 1,793 patients as stars)
 //   Folio        a kitsune mask with foxfire on its brow (the fox that finds the way at the shrine)
+//   Bedline      a makura-gaeshi, the pillow-flipper of the sleeping hall, with a dream rising off it
 const SIGIL = {
   variant: '<path d="M33 7c-6 9-1 15 3 19 6 6 10 11 9 18a14 14 0 0 1-27 2c-2-8 3-13 7-17"/><path d="M31 46a5 5 0 1 1 6-6c1 5-3 9-8 9"/>',
   ligand: '<path d="M32 30c-6-12-22-12-22-1 0 9 13 8 22 1 9 7 22 8 22-1 0-11-16-11-22 1z"/><path d="M29 33l-7 22M35 33l7 22"/>',
   cohort: '<path d="M37 9a23 23 0 1 0 17 37A18 18 0 1 1 37 9z"/><path d="M51 10v10M46 15h10"/><path d="M13 9v6M10 12h6"/>',
   folio: '<path d="M13 11l12 13h14l12-13-2 22c-3 10-10 18-17 21-7-3-14-11-17-21z"/><path d="M21 34c3-2 6-2 8 1M43 34c-3-2-6-2-8 1"/><path d="M32 29c-3-3-3-7 0-11 3 4 3 8 0 11z"/>',
+  bedline: '<path d="M7 40q25-16 50 0 3 12-4 16-21 7-42 0-7-4-4-16z"/><path d="M16 37q16 9 32 0"/><path d="M30 25c-7-5-3-11 1-13 5-3 2-8-2-10"/><circle cx="42" cy="11" r="2.1" fill="currentColor" stroke="none"/>',
 };
 // where a thread should land when the hotspot's middle isn't the best spot: [u, v, ring radius]
 const AIM = { roof: { 'step:2': [0.5, 0.17, 44] } };

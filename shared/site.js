@@ -10,6 +10,7 @@ export const SPIRITS = [
   { id: 'bucket',  name: 'Bath bucket',      line: 'Five more minutes... zzz.' },
   { id: 'fox',     name: 'White fox',        line: 'Send a lantern from the shore.' },
   { id: 'wisp',    name: 'Flame spirit',     line: 'You found my little light!' },
+  { id: 'makura',  name: 'Pillow spirit',    line: 'I turned it over while you slept.' },
 ];
 
 const R = '../../'; // project root, relative to prototypes/<version>/

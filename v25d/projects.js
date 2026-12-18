@@ -10,6 +10,7 @@ export const PLACES = {
   apothecary: { name: 'The apothecary steam room',     inside: true },
   roof:       { name: 'The rooftop bath under the stars', inside: false },
   shrine:     { name: 'The fox shrine in the cedars',  inside: false },
+  bath:       { name: 'The resting hall off the baths', inside: true },
   corridor:   { name: 'The lantern corridor',          inside: true },
 };
 
@@ -76,6 +77,20 @@ export const PROJECTS = [
     ],
     resource: R + 'folio/docs/reading-room/index.html', resourceLabel: 'Reading room',
     href: R + 'folio/docs/case-study.html', repo: 'https://github.com/penguinenthusiast/folio' },
+
+  { key: 'bedline', title: 'Bedline', field: 'Intensive care operations', color: '#a99ae8', place: 'bath',
+    line: 'Measures what predicting a patient\'s stay is really worth to a hospital\'s bed plan.',
+    what: 'Bedline reads the first 24 hours of an intensive-care record and predicts how long that patient will stay. Then it does the part that usually gets skipped: it runs a year of simulated admissions to find out how many beds that prediction would actually save.',
+    helps: 'Hospitals are sold stay-length models as a way to plan beds. Bedline measures what one is really worth instead of assuming. The prediction turns out honest and small, and the bed saving people expect from it mostly isn\'t there, because a plan built on single numbers ignores how wrong each number can be.',
+    verdict: 'Planning from the model\'s predictions says a ward needs 13.81 beds. The same patients really fill 19.88.',
+    verdictMore: 'The model itself is fine: about two hours better than guessing the usual stay. But six beds went missing between the prediction and the plan, and they were never in the prediction at all. They were in the spread around it.',
+    metrics: [
+      ['2 hours', 'better than guessing the usual stay', 'Across 1,595 intensive-care stays the model lands about two hours closer than simply guessing the typical stay (0.0823 days, a 4.3% improvement). That is a real gain, and a small one. It held in all 5 folds.'],
+      ['6 beds', 'the gap a single prediction hides', 'Feeding one predicted number per patient into a bed plan says 13.81 beds. Feeding in the stays those patients really had says 19.88. The six beds between them were never in the prediction.'],
+      ['14x', 'how much the spread outweighs the model', 'Dropping the uncertainty moves the bed count by 6.55. Swapping the whole model for a simple average moves it by 0.46. For a bed plan, getting the spread right matters about fourteen times more than getting the model right.'],
+    ],
+    resource: R + 'bedline/docs/plans/plan-04-simulate-capacity.html', resourceLabel: 'The simulation plan',
+    href: R + 'bedline/docs/case-study.html', repo: 'https://github.com/penguinenthusiast/bedline' },
 ];
 
 export const placeOf = (p) => PLACES[p.place] ? p.place : 'corridor';

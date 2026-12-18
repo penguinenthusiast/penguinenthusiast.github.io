@@ -24,7 +24,7 @@ export const paths = {
 export const icon = (id) => `<svg aria-hidden="true" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${paths[id]}</svg>`;
 export const pad = n => String(n).padStart(2, '0');
 
-const keys = ['tanuki','lantern','kappa','yuzu','bucket','fox','wisp'];
+const keys = ['tanuki','lantern','kappa','yuzu','bucket','fox','wisp','makura'];
 const notes = [
   'I write down the test before I build the tool.',
   'In Variant, every claim leads back to a study.',
@@ -33,6 +33,7 @@ const notes = [
   'Cohort Atlas followed one question across 1,793 patients.',
   'In Folio, you can check every passage yourself.',
   'A simpler tool can win. I publish that, too.',
+  'In Bedline, I plan for the busy night, not the average one.',
 ];
 export const noteFor = id => notes[keys.indexOf(id)];
 export const linksFor = p => `<a href="${p.href}">Read case study ${icon('diagonal')}</a>${
@@ -62,7 +63,7 @@ export function installJournal(site, spirits, found) {
     </div>`).join('')}</div>
     <nav class="journal-foot"><a href="#about">About Micaela</a><a href="#contact">Contact</a><a href="../../docs/index.html">Original research portfolio ${icon('diagonal')}</a></nav>`;
   const book = () => `<div class="journal-head"><div class="sup">Bath tokens · ${found.size} of ${spirits.length}</div>
-    <h2 id="journal-title">${found.size===spirits.length?'All seven spirits':'Meet the spirits'}</h2>
+    <h2 id="journal-title">${found.size===spirits.length?'All eight spirits':'Meet the spirits'}</h2>
     <p>${found.size===spirits.length?'Your collection is complete. Revisit a spirit to read its note.':'Tap a spirit in the painting to collect its token. Each one carries a note about my work.'}</p></div>
     <ul class="collection">${spirits.map(s => `<li class="${found.has(s.id)?'collected':''}">
       <img src="../art/${s.id}.png" alt=""><div><strong>${s.name}</strong><small>${found.has(s.id)?noteFor(s.id):'Still exploring the lake'}</small></div>

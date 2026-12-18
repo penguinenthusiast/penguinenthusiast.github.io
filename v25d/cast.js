@@ -34,5 +34,12 @@ export const CAST = {
     { at: [0.5, 0.32], r: [0.26, 0.22], pivot: [0.5, 0.56], amp: 0.04, speed: 5, kind: 'flicker' },
     { at: [0.12, 0.32], r: [0.08, 0.1], pivot: [0.12, 0.4], amp: 0.03, speed: 6.5, phase: 1, kind: 'flicker' },
     { at: [0.86, 0.4], r: [0.08, 0.1], pivot: [0.86, 0.48], amp: 0.03, speed: 7, phase: 2, kind: 'flicker' } ] },
+  makura:  { file: 'makura.png',  u: 0.722, v: 0.802, w: 0.088, mode: MODES.float, blinkRect: [0.409, 0.484, 0.641, 0.616], parts: [
+    { at: [0.169, 0.381], r: [0.06, 0.06], pivot: [0.21, 0.38], amp: 0.34, speed: 2.1 },               // left tassel
+    { at: [0.693, 0.216], r: [0.06, 0.06], pivot: [0.665, 0.245], amp: 0.34, speed: 2.5, phase: 2 },   // right tassel
+    { at: [0.25, 0.63], r: [0.06, 0.06], pivot: [0.29, 0.60], amp: 0.14, speed: 1.8 },                 // left arm
+    { at: [0.79, 0.45], r: [0.06, 0.06], pivot: [0.76, 0.45], amp: 0.14, speed: 1.6, phase: 1.3 },     // right arm
+    { at: [0.50, 0.77], r: [0.07, 0.06], pivot: [0.50, 0.72], amp: 0.12, speed: 1.3 },                 // left foot
+    { at: [0.71, 0.70], r: [0.07, 0.06], pivot: [0.70, 0.66], amp: 0.12, speed: 1.3, phase: 1.6 } ] }, // right foot
 };
 

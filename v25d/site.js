@@ -40,7 +40,7 @@ const TEMPLATE = () => `
   <nav aria-label="Sections" class="map-nav"><a href="#work">Work</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
   <a class="back" href="#work" aria-label="Back to the bridge" hidden>${icon('back')}<span>Bridge</span></a>
   <button class="index-trigger" data-journal="index" aria-haspopup="dialog">${icon('book')} <span>Project index</span></button>
-  <button class="tokens" data-journal="tokens" aria-haspopup="dialog" aria-label="View bath tokens">${icon('coin')}<span aria-live="polite"><span id="tokenCount">0</span> / 7</span></button>
+  <button class="tokens" data-journal="tokens" aria-haspopup="dialog" aria-label="View bath tokens">${icon('coin')}<span aria-live="polite"><span id="tokenCount">0</span> / ${SPIRITS.length}</span></button>
   <button id="quiet" type="button" aria-pressed="false" aria-label="Quiet mode"></button>
 </header>
 <main id="map">
@@ -213,7 +213,7 @@ export async function startSite(createScene) {
     count.textContent = state.found.size;
     try { localStorage.setItem('bathhouse.tokens', JSON.stringify([...state.found])); } catch { /* Session only. */ }
     const n = state.found.size;
-    bubble.innerHTML = `${s.line}<small>${first ? `Token ${n} of 7 · ${noteFor(id)}` : `${noteFor(id)}`}</small>`;
+    bubble.innerHTML = `${s.line}<small>${first ? `Token ${n} of ${SPIRITS.length} · ${noteFor(id)}` : `${noteFor(id)}`}</small>`;
     bubbleFor = id; bubbleUntil = performance.now() + 4500;
     scene?.react(id);
   }
