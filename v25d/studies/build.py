@@ -128,19 +128,29 @@ def graphic(key):
                   '<span>six beds the prediction never saw</span></div>')
     return '<div class="bh-ema">'+''.join(f'''<svg viewBox="0 0 36 49" aria-hidden="true" class="{'bh-no' if i>=7 else 'bh-yes'}"><path d="M18 13Q10 0 18 1Q26 1 18 13" fill="none"/><path d="M2 18L18 7L34 18V46H2Z"/><path d="M2 21L18 11L34 21M2 42H34" fill="none" opacity=".5"/><circle cx="18" cy="15" r="1.4"/><path d="{'M12 25l12 12M12 37l12-12' if i>=7 else 'M10 31l6 6 10-13'}" fill="none" stroke-width="2.5"/></svg>''' for i in range(11))+'''</div><div class="bh-counts"><span>7 exact matches</span><span>4 broader only</span></div>'''
 
-def block(key,r,num,ids):
+def block(key,r,num,ids,base="bathhouse/",eyeline=None,label=None,start="short-version",summary=True):
     sigil=re.search(r"^  "+key+r": '(.*?)',", (HERE.parent/'ink.js').read_text(),re.M)[1]
     assert len(ids) == len(r["trail"].split("|")), (key, ids)
+    eyeline=eyeline or f'Case study {num:02} &nbsp;·&nbsp; {r["subject"]}'
+    label=label or f'Case study {num:02} &nbsp;·&nbsp; {r["title"]}'
     chapters=''.join(f'<li><a href="#{anchor}"><small>{i:02}</small>{label}</a></li>' for i,(anchor,label) in enumerate(zip(ids,r["trail"].split('|'))))
     terms=''.join(f'<div><dt>{term}</dt><dd>{meaning}</dd></div>' for term,meaning in r['terms'])
+    short=(f'''<div class="bh-summary" id="short-version">
+  <div class="bh-intro"><div class="bh-label">{icon('star')} The short version</div><h2>{r["heading"]}</h2><p>{r["takeaway"]}</p></div>
+  <div class="bh-figure"><div class="bh-label">{r["caption"]}</div>{graphic(key)}
+    <details><summary>How to read this figure</summary><p>{r["explain"]}</p></details>
+  </div>
+</div>
+''') if summary else ''
+    first=f'<a class="bh-first" href="#short-version">{icon("star")} The short version</a>' if summary else ''
     return f'''<!-- bathhouse:begin -->
 <div id="study-start" class="bh-cover" data-project="{key}">
   <div class="bh-landscape" aria-hidden="true">
     <div class="bh-painting">
-      <img class="bh-art" src="bathhouse/{r["art"]}.jpg" fetchpriority="high" alt="">
+      <img class="bh-art" src="{base}{r["art"]}.jpg" fetchpriority="high" alt="">
       <canvas class="bh-air" width="1200" height="675"></canvas>
-      <img class="bh-friend" alt="" src="bathhouse/{r["companion"]}.png">
-      <img class="bh-visitor" alt="" src="bathhouse/{r["other"]}.png">
+      <img class="bh-friend" alt="" src="{base}{r["companion"]}.png">
+      <img class="bh-visitor" alt="" src="{base}{r["other"]}.png">
     </div>
   </div>
   <div class="bh-bar">
@@ -151,30 +161,24 @@ def block(key,r,num,ids):
     <i class="bh-progress"></i>
   </div>
   <div class="bh-copy">
-    <div class="bh-eyeline"><i></i>Case study {num:02} &nbsp;·&nbsp; {r["subject"]}</div>
+    <div class="bh-eyeline"><i></i>{eyeline}</div>
     <div class="bh-title">{r["title"]}<svg class="bh-seal" viewBox="0 0 64 64" aria-hidden="true">{sigil}</svg></div>
     <svg class="bh-swash" aria-hidden="true" viewBox="0 0 310 13"><path d="M0 7Q8 2 24 3L206 1l96 3-59 1 67 3-118-1 45 3-163-1-53 3Z"/><path d="M12 11L278 8 42 12Z"/></svg>
     <p>{r["q"]}</p>
-    <div class="bh-actions"><a href="#short-version">Start reading {icon('down')}</a><a href="#{r["result"]}">See results {icon("right")}</a></div>
+    <div class="bh-actions"><a href="#{start}">Start reading {icon('down')}</a><a href="#{r["result"]}">See results {icon("right")}</a></div>
   </div>
-  <button class="bh-host" data-open="guide" aria-haspopup="dialog"><img alt="" src="bathhouse/{r["guide"]}.png"><span>{icon("star")} Ask the {r["name"]}</span></button>
+  <button class="bh-host" data-open="guide" aria-haspopup="dialog"><img alt="" src="{base}{r["guide"]}.png"><span>{icon("star")} Ask the {r["name"]}</span></button>
   <svg class="bh-edge" viewBox="0 0 1440 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10q55-6 135-4l-9 1 89-2 80 2 73-2 116 5-32-2 192 5 90-2 17 1 48-4 79-1 50-3 94 2-14-1 109 3 57-2 122 5-15-2 159 1v16H0Z"/></svg>
 </div>
-<div class="bh-summary" id="short-version">
-  <div class="bh-intro"><div class="bh-label">{icon('star')} The short version</div><h2>{r["heading"]}</h2><p>{r["takeaway"]}</p></div>
-  <div class="bh-figure"><div class="bh-label">{r["caption"]}</div>{graphic(key)}
-    <details><summary>How to read this figure</summary><p>{r["explain"]}</p></details>
-  </div>
-</div>
-<dialog class="bh-dialog" id="chapters" aria-labelledby="bh-contents-title">
+{short}<dialog class="bh-dialog" id="chapters" aria-labelledby="bh-contents-title">
   <form method="dialog"><button aria-label="Close">{icon('close')}</button></form>
-  <div class="bh-label">Case study {num:02} &nbsp;·&nbsp; {r["title"]}</div><h2 id="bh-contents-title">Contents</h2>
-  <nav aria-label="Jump to chapter"><a class="bh-first" href="#short-version">{icon('star')} The short version</a><ol>{chapters}</ol></nav>
-  <button class="bh-ask" data-open="guide"><img src="bathhouse/{r["guide"]}.png" alt="">Ask the {r["name"]} {icon('right')}</button>
+  <div class="bh-label">{label}</div><h2 id="bh-contents-title">Contents</h2>
+  <nav aria-label="Jump to chapter">{first}<ol>{chapters}</ol></nav>
+  <button class="bh-ask" data-open="guide"><img src="{base}{r["guide"]}.png" alt="">Ask the {r["name"]} {icon('right')}</button>
 </dialog>
 <dialog class="bh-dialog" id="guide" aria-labelledby="bh-guide-title">
   <form method="dialog"><button aria-label="Close">{icon('close')}</button></form>
-  <div class="bh-guide-head"><img src="bathhouse/{r["guide"]}.png" alt=""><div><div class="bh-label">{r["title"]}</div><h2 id="bh-guide-title">A reader’s guide</h2></div></div>
+  <div class="bh-guide-head"><img src="{base}{r["guide"]}.png" alt=""><div><div class="bh-label">{r["title"]}</div><h2 id="bh-guide-title">A reader’s guide</h2></div></div>
   <dl>{terms}</dl><nav class="bh-jumps" aria-label="Reading shortcuts"><a href="#{r["method"]}">How it works {icon('right')}</a><a href="#{r["result"]}">Results {icon('right')}</a><a href="#{r["limits"]}">Limits {icon('right')}</a></nav>
 </dialog>
 <!-- bathhouse:end -->'''
@@ -236,6 +240,34 @@ def build(key, r, num):
         text=text[:heading.end()]+note+text[heading.end():]
     page.write_text(text)
 
+PLANS = {
+    "bedline": dict(page="plans/plan-04-simulate-capacity.html", eyeline="Plan 04 &nbsp;·&nbsp; The simulation plan",
+        label="Plan 04 &nbsp;·&nbsp; Bedline", start="overview", method="system", result="result", limits="boundaries"),
+}
+
+def dress_plan(key, r, num):
+    p = PLANS[key]
+    page = ROOT/('cohort_atlas' if key=='cohort' else key)/'docs'/p["page"]
+    text = page.read_text()
+    if '<!-- bathhouse:begin -->' not in text:
+        text = text.replace('</head>','''<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@700;800&amp;family=Zen+Maru+Gothic:wght@500;700&amp;display=swap">
+<link rel="stylesheet" href="../bathhouse/reader.css">
+<style>/* The plan's "Where this step sits" section shares the id the case studies give their progress bar. */
+[data-room] section#progress{display:grid}</style>
+<script defer src="../bathhouse/reader.js"></script>
+</head>''')
+        text = text.replace('<body>', f'<body data-room="{key}">\n<!-- bathhouse:begin --><!-- bathhouse:end -->')
+    # The rail lists the plan's own top-level contents, in its own words.
+    toc = re.search(r'<nav class="toc".*?</nav>', text, re.S)[0]
+    sections = {'overview'} | set(re.findall(r'<section id="([^"]+)"', text))
+    pairs = [(i, t) for i, t in re.findall(r'<li><a href="#([^"]+)">([^<]+)</a>', toc) if i in sections]
+    rr = {**r, "trail": "|".join(t for _, t in pairs), "method": p["method"], "result": p["result"], "limits": p["limits"]}
+    cover = block(key, rr, num, [i for i, _ in pairs], base="../bathhouse/", eyeline=p["eyeline"], label=p["label"], start=p["start"], summary=False)
+    text = re.sub(r'<!-- bathhouse:begin -->.*?<!-- bathhouse:end -->', lambda _: cover, text, flags=re.S)
+    page.write_text(text)
+
 if __name__ == '__main__':
     for i,(k,r) in enumerate(ROOMS.items(),1):
         build(k,r,i)
+        if k in PLANS:
+            dress_plan(k,r,i)
