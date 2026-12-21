@@ -30,9 +30,11 @@ const TOOLKIT = [   // [what for, tools]
   ['Science &amp; search', ['RDKit', 'BM25', 'MedCPT']],
   ['Build &amp; show', ['FastAPI', 'React', 'Tableau', 'Git']],
 ];
-// The résumé PDF, once it's exported (a path from this page, e.g. '../docs/resume.pdf'). While it's null the
-// "Read my résumé" links under Background and Send a lantern stay hidden, so nothing points at a missing file.
-const RESUME = '../Micaela-Montinola-Resume.pdf';   // the Biotech & Healthcare AI version, phone number removed
+// Public résumé versions omit the phone number.
+const RESUMES = [
+  ['Biotech & healthcare résumé', '../Micaela-Montinola-Resume.pdf'],
+  ['Data science & ML résumé', '../Micaela-Montinola-Cross-Industry-Resume.pdf'],
+];
 
 const TEMPLATE = () => `
 <header class="bar">
@@ -82,8 +84,8 @@ const TEMPLATE = () => `
         <h3 class="ledger-title">Toolkit</h3>
         <dl class="ledger-rows toolkit">${TOOLKIT.map(([group, tools]) => `
           <div><dt>${group}</dt><dd>${tools.join(' · ')}</dd></div>`).join('')}
-        </dl>${RESUME ? `
-        <div class="links"><a href="${RESUME}" target="_blank" rel="noopener">Read my résumé ${icon('diagonal')}</a></div>` : ''}
+        </dl>
+        <div class="links">${RESUMES.map(([label, href]) => `<a href="${href}" target="_blank" rel="noopener">${label} ${icon('diagonal')}</a>`).join('')}</div>
       </div>
       <h3 class="interests-title">Things I’m curious about</h3>
       <ul class="interests">${INTERESTS.map(([name, line, art], i) => `
@@ -99,7 +101,7 @@ const TEMPLATE = () => `
       <h2>Send a lantern</h2>
       <p>Curious about a project, have an idea to bounce around, or just want to talk data, games or biotech? Come say hi! I’m also open to new roles and collaborations, so if you’re building something interesting, I’d love to hear about it.</p>
       <a class="mail" href="mailto:${profile.email}">${profile.email} ${icon('diagonal')}</a>
-      <div class="links"><a href="${profile.github}">GitHub ${icon('diagonal')}</a><a href="${profile.linkedin}">LinkedIn ${icon('diagonal')}</a>${RESUME ? `<a href="${RESUME}" target="_blank" rel="noopener">Résumé ${icon('diagonal')}</a>` : ''}<a href="#top">Back to the lake ↑</a></div>
+      <div class="links"><a href="${profile.github}">GitHub ${icon('diagonal')}</a><a href="${profile.linkedin}">LinkedIn ${icon('diagonal')}</a>${RESUMES.map(([label, href]) => `<a href="${href}" target="_blank" rel="noopener">${label} ${icon('diagonal')}</a>`).join('')}<a href="#top">Back to the lake ↑</a></div>
     </article>
   </section>
 </main>
