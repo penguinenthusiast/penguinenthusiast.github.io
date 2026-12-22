@@ -860,6 +860,73 @@ export async function createScene(canvas, api) {
     r.m.position.copy(imgToWorld(u, v, d)); r.m.scale.set(s, s * 0.26, 1); r.age = 0; r.life = life; r.m.visible = true;
   };
 
+  // --- Lake critters: a heron fishing in the shallows, a frog on its lily pad, a pair of mandarin ducks ---------
+  // Each is a flat painted sprite whose origin is where it meets the water. u, v: that spot in the painting;
+  // w: its width as a share of the painting's. The heron's art holds two poses side by side, standing and fishing.
+  const CRITTERS = {
+    heron: { file: 'critter-heron.png', u: 0.862, v: 0.655, w: 0.07, frames: 2, foot: 0.328 },
+    frog:  { file: 'critter-frog.png',  u: 0.245, v: 0.705, w: 0.04, foot: 0.5 },   // left shore, below the Cohort Atlas card's link
+    ducks: { file: 'critter-ducks.png', u: 0.30,  v: 0.648, w: 0.048, foot: 0.5 },
+  };
+  const critterTex = await Promise.all(Object.values(CRITTERS).map((c) => loadTexture(c.file, renderer)));
+  const critters = {};
+  Object.entries(CRITTERS).forEach(([id, c], k) => {
+    const tex = critterTex[k], d = floorDepth(c.v), frames = c.frames ?? 1;
+    const W = c.w * frameW(d), H = W * (tex.image.height / (tex.image.width / frames));
+    const geo = new THREE.PlaneGeometry(W, H); geo.translate((0.5 - c.foot) * W, H / 2, 0);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { map: { value: tex }, frame: { value: 0 }, frames: { value: frames }, flip: { value: 1 }, puff: { value: 0 } },
+      vertexShader: /* glsl */`
+        uniform float flip, puff; varying vec2 vU;
+        void main() {
+          vU = uv;
+          vec3 p = position;
+          p.y *= 1.0 + puff * smoothstep(0.15, 0.6, uv.y) * (1.0 - smoothstep(0.6, 0.95, uv.y));   // a breath swells the middle
+          p.x *= flip;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }`,
+      fragmentShader: /* glsl */`
+        uniform sampler2D map; uniform float frame, frames; varying vec2 vU;
+        void main() {
+          vec4 c = texture2D(map, vec2((vU.x + frame) / frames, vU.y));
+          if (c.a < 0.02) discard;
+          c.rgb *= vec3(0.86, 0.84, 0.9);                            // moonlit, a shade cooler than the lantern-lit cast
+          gl_FragColor = c; ${OUT}
+        }`,
+      // the painted background is a bent surface; tested against it a critter can sink into it, so it is simply drawn
+      // in order instead: over the lake and the koi, under the posts, bridge, lanterns and spirits, which all come later
+      // two-sided, since swimming back the other way mirrors the sprite, which turns its face away from the camera
+      transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(geo, mat); mesh.position.copy(imgToWorld(c.u, c.v, d)); mesh.renderOrder = 4.6;
+    scene.add(mesh);
+    critters[id] = { mesh, mat, home: mesh.position.clone(), d, W, c };
+  });
+  const heron = { next: 6, strike: -10 };
+  const ducks = { u: CRITTERS.ducks.u, dir: 1, wake: 0 };
+  const DUCK_U = [0.282, 0.336];   // the open water below the waterfall, short of the bathhouse
+  const stepCritters = (t, dt, live) => {
+    const H = critters.heron, F = critters.frog, D = critters.ducks;
+    if (!live) { H.mat.uniforms.frame.value = 0; F.mat.uniforms.puff.value = 0; return; }
+    // the heron stands still a while, then dips its beak in after a fish and straightens up again
+    if (t > heron.next) { heron.strike = t; heron.next = t + 9 + Math.random() * 10; }
+    const s = t - heron.strike, down = s >= 0 && s < 1.6;
+    H.mat.uniforms.frame.value = down ? 1 : 0;
+    if (down && s < dt * 1.5) { const c = CRITTERS.heron; ripple(c.u + c.w * 0.57, c.v - 0.002, 0.03, 1.6); ripple(c.u + c.w * 0.57, c.v - 0.002, 0.018, 1.1); }
+    H.mesh.position.y = H.home.y + (down ? 0 : Math.sin(t * 1.1) * H.W * 0.006);
+    // the frog's throat puffs, and its pad rocks gently on the water
+    F.mat.uniforms.puff.value = 0.035 * Math.max(0, Math.sin(t * 2.4)) ** 3;
+    F.mesh.rotation.z = Math.sin(t * 0.8) * 0.025; F.mesh.position.y = F.home.y + Math.sin(t * 0.9) * F.W * 0.01;
+    // the ducks paddle slowly one way, then turn round and come back, leaving a small wake
+    ducks.u += ducks.dir * dt * 0.0035;
+    if (ducks.u > DUCK_U[1] || ducks.u < DUCK_U[0]) { ducks.dir *= -1; ducks.u = Math.min(DUCK_U[1], Math.max(DUCK_U[0], ducks.u)); }
+    const c = CRITTERS.ducks, p = imgToWorld(ducks.u, c.v + Math.sin(t * 0.5) * 0.004, D.d);
+    D.mesh.position.set(p.x, p.y + Math.sin(t * 1.7) * D.W * 0.012, p.z);
+    D.mesh.rotation.z = Math.sin(t * 1.3) * 0.03; D.mat.uniforms.flip.value = ducks.dir;
+    ducks.wake -= dt;
+    if (ducks.wake < 0) { ducks.wake = 1.4; ripple(ducks.u - ducks.dir * c.w * 0.3, c.v, 0.04, 2.4); }
+  };
+
   // --- Cranes crossing the sky (crane.js) ------------------------------------------------------
   // Their path dips to the top roof, so they're drawn over the bathhouse layer (order 2) rather than behind it:
   // behind it, the roof painted over a bird mid-crossing. Still under the boardwalk, lanterns and spirits.
@@ -1145,6 +1212,7 @@ export async function createScene(canvas, api) {
     koi.forEach((K) => { if (live) steerKoi(K, Math.min(dt, 0.05), t); buildKoi(K); });
     if (live) dragonflies.forEach((D) => dfStep(D, Math.min(dt, 0.05), t));
     rings.forEach((r) => { if (r.age < 1) { r.age = Math.min(1, r.age + dt / r.life); r.m.material.uniforms.age.value = r.age; r.m.visible = r.age < 1; } });
+    stepCritters(t, dt, live);
     if (live) {
       rippleClock -= dt;
       if (rippleClock < 0) {
