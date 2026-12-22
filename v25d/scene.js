@@ -24,11 +24,14 @@ const frameH = (d) => 2 * d * T;
 const imgToWorld = (u, v, d) => new THREE.Vector3((u - 0.5) * frameW(d), (0.5 - v) * frameH(d), -d);
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-// Lanterns cut out of the boardwalk painting at runtime (image fractions, v from the top).
+// Two iron hook posts standing in the water by the bridge, each with a paper lantern on its hook.
+// The post art (hook-post.png) is measured in its own pixels: where the post meets the water, the hook, and
+// the lantern (a thin rect for its wire, a wider one for its body; neither touches the post or bracket).
+const HOOK_POST = { file: 'hook-post.png', w: 229, h: 777, foot: [27, 750], hook: [151, 77], lamp: [[145, 76, 161, 112], [72, 112, 229, 320]] };
+// where each post stands (painting fraction, v from the top), its size against the painting's pixels, its depth
 const LANTERNS = [
-  // measured from boardwalk.png: a thin rect for the string, a wider one for the body; neither touches its pole
-  { rects: [[0.1745, 0.4270, 0.1870, 0.4880], [0.1500, 0.4880, 0.2100, 0.7130]], hook: [0.1790, 0.4270], depth: 14.9 },
-  { rects: [[0.3225, 0.4500, 0.3330, 0.4860], [0.3075, 0.4860, 0.3460, 0.6290]], hook: [0.3255, 0.4500], depth: 23.2 },
+  { foot: [196 / 2048, 1190 / 1152], scale: 0.98, depth: 14.9 },
+  { foot: [593 / 2048, 952 / 1152], scale: 0.62, depth: 23.2 },
 ];
 
 // Clickable parts of the lake map, each the way into one kind of place.
@@ -47,7 +50,9 @@ const mapStops = (n) => [
   { u: 0.40, v: 0.66, z: 1.2, side: 1 },                 // onto the bridge
   ...Array.from({ length: n }, (_, k) => {
     const s = slotFor(k), f = n > 1 ? k / (n - 1) : 0;
-    return { u: s.u + (s.side === 'L' ? 0.03 : -0.03), v: s.v - 0.01, z: 1.45 + f * 0.35, side: s.side === 'L' ? 1 : -1, low: 1 };
+    // close in so the lantern fills its side of the screen, its card right beside it (the card sits on the lantern's side)
+    // (on narrow screens the card stacks above the scene, so aim straight at the lantern: nu)
+    return { u: s.u + (s.side === 'L' ? 0.03 : -0.03), nu: s.u, v: s.v - 0.01, z: 2.1 + f * 0.3, side: s.side === 'L' ? 1 : -1, low: 1, off: -0.07 };
   }),
   { u: 0.11, v: 0.74, z: 1.55, side: 1 },                // About: kappa and the yuzu
   { u: 0.33, v: 0.22, z: 1.25, side: 0 },                // Contact: the moon and the cranes
@@ -255,7 +260,6 @@ export async function createScene(canvas, api) {
     const b = smooth(0.272, 0.279, u) * (smooth(0.352, 0.347, u) * top + smooth(0.31, 0.30, u) * (1 - top)) * smooth(0.845, 0.825, v); // second pole
     let d = floor; d += (LANTERNS[0].depth - d) * a; d += (LANTERNS[1].depth - d) * b; return d;
   };
-  const rectGLSL = LANTERNS.flatMap((l) => l.rects).map(([a, b, c, d]) => `(i.x > ${a} && i.x < ${c} && i.y > ${b} && i.y < ${d})`).join(' || ');
   const walkMat = new THREE.ShaderMaterial({
     uniforms: { map: { value: walk } },
     vertexShader: layerVertex,
@@ -263,7 +267,6 @@ export async function createScene(canvas, api) {
       uniform sampler2D map; varying vec2 vI;
       void main() {
         vec2 i = vI;
-        if (${rectGLSL}) discard;
         vec4 c = texture2D(map, vec2(clamp(i.x, 0.0, 1.0), 1.0 - clamp(i.y, 0.0, 1.0)));
         if (i.y < 0.0 || i.x < 0.0 || i.x > 1.0) c.a = 0.0;
         if (c.a < 0.01) discard;
@@ -273,22 +276,46 @@ export async function createScene(canvas, api) {
   });
   const walkMesh = depthMesh(140, 110, walkDepth, walkMat); walkMesh.renderOrder = 5; scene.add(walkMesh);
 
-  // --- Paper lanterns, cut from the boardwalk painting, swinging on their hooks -----------------
+  // --- Hook posts in the water, each paper lantern swinging on its hook ------------------------------
+  const postTex = await loadTexture(HOOK_POST.file, renderer);
+  const P = HOOK_POST, lampGLSL = P.lamp.map(([a, b, c, d]) => `(i.x > ${a}.0 && i.x < ${c}.0 && i.y > ${b}.0 && i.y < ${d}.0)`).join(' || ');
   const lanterns = LANTERNS.map((L, k) => {
-    const x0 = Math.min(...L.rects.map((r) => r[0])), y0 = Math.min(...L.rects.map((r) => r[1]));
-    const x1 = Math.max(...L.rects.map((r) => r[2])), y1 = Math.max(...L.rects.map((r) => r[3]));
-    const d = L.depth, w = (x1 - x0) * frameW(d), h = (y1 - y0) * frameH(d);
-    const geo = new THREE.PlaneGeometry(w, h);
-    geo.translate((x0 + x1) / 2 * frameW(d) - L.hook[0] * frameW(d), -h / 2 - (y0 - L.hook[1]) * frameH(d), 0);
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { map: { value: walk }, lo: { value: new THREE.Vector2(x0, y0) }, hi: { value: new THREE.Vector2(x1, y1) }, time: uniforms.time },
+    const d = L.depth, sk = L.scale * frameH(d) / 1152;        // post pixels to world units at this depth
+    const foot = imgToWorld(L.foot[0], L.foot[1], d);
+    // the post and bracket: the whole picture less the lantern, planted at its foot, behind the bridge's rail
+    const postGeo = new THREE.PlaneGeometry(P.w * sk, P.h * sk);
+    postGeo.translate((P.w / 2 - P.foot[0]) * sk, (P.foot[1] - P.h / 2) * sk, 0);
+    const postMat = new THREE.ShaderMaterial({
+      uniforms: { map: { value: postTex } },
       vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
       fragmentShader: /* glsl */`
-        uniform sampler2D map; uniform vec2 lo, hi; uniform float time; varying vec2 vU;
+        uniform sampler2D map; varying vec2 vU;
         void main() {
-          vec2 i = vec2(mix(lo.x, hi.x, vU.x), mix(hi.y, lo.y, vU.y));
-          if (!(${rectGLSL})) discard;
-          vec4 c = texture2D(map, vec2(i.x, 1.0 - i.y));
+          vec2 i = vec2(vU.x * ${P.w}.0, (1.0 - vU.y) * ${P.h}.0);
+          if (${lampGLSL}) discard;
+          vec4 c = texture2D(map, vU);
+          if (c.a < 0.02) discard;
+          c.rgb *= 0.86;                                         // night: lit by its own lantern, not the sun
+          gl_FragColor = c; ${OUT}
+        }`,
+      transparent: true, depthWrite: false,
+    });
+    const post = new THREE.Mesh(postGeo, postMat); post.position.copy(foot); post.renderOrder = 4.8; scene.add(post);
+    // the lantern: cut from the same picture, hung from the hook so it can swing
+    const x0 = Math.min(...P.lamp.map((r) => r[0])), y0 = Math.min(...P.lamp.map((r) => r[1]));
+    const x1 = Math.max(...P.lamp.map((r) => r[2])), y1 = Math.max(...P.lamp.map((r) => r[3]));
+    const w = (x1 - x0) * sk, h = (y1 - y0) * sk;
+    const geo = new THREE.PlaneGeometry(w, h);
+    geo.translate(((x0 + x1) / 2 - P.hook[0]) * sk, -h / 2 - (y0 - P.hook[1]) * sk, 0);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { map: { value: postTex }, time: uniforms.time },
+      vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: /* glsl */`
+        uniform sampler2D map; uniform float time; varying vec2 vU;
+        void main() {
+          vec2 i = vec2(mix(${x0}.0, ${x1}.0, vU.x), mix(${y1}.0, ${y0}.0, vU.y));
+          if (!(${lampGLSL})) discard;
+          vec4 c = texture2D(map, vec2(i.x / ${P.w}.0, 1.0 - i.y / ${P.h}.0));
           float body = smoothstep(0.6, 0.9, c.r) * smoothstep(0.5, 0.8, c.g);
           c.rgb *= 1.0 + body * (0.1 + 0.08 * sin(time * 5.0 + ${k}.0 * 2.0) + 0.05 * sin(time * 13.0));
           if (c.a < 0.02) discard;
@@ -296,9 +323,10 @@ export async function createScene(canvas, api) {
         }`,
       transparent: true, depthWrite: false,
     });
-    const pivot = new THREE.Group(); pivot.position.copy(imgToWorld(L.hook[0], L.hook[1], d));
+    const pivot = new THREE.Group();
+    pivot.position.copy(foot).add(new THREE.Vector3((P.hook[0] - P.foot[0]) * sk, (P.foot[1] - P.hook[1]) * sk, 0));
     const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 6; pivot.add(mesh);
-    const glow = glowSprite(0xffc06a, h * 1.6, 0.55); glow.position.set(0, -h * 0.5, 0.05); glow.renderOrder = 7; pivot.add(glow);
+    const glow = glowSprite(0xffc06a, h * 1.6, 0.55); glow.position.set(0, -h * 0.55, 0.05); glow.renderOrder = 7; pivot.add(glow);
     scene.add(pivot);
     return { pivot, glow, phase: k * 1.7, h };
   });
@@ -436,6 +464,67 @@ export async function createScene(canvas, api) {
     const p = firstIn[s.place];
     return { ...s, id: 'map-' + s.place, label: p.title, sub: PLACES[s.place].name, color: p.color, to: p.key };
   }), { world: imgToWorld, fw: frameW, fh: frameH, order: 60 });
+
+  // --- Balcony runners --------------------------------------------------------------------------------
+  // Now and then the bath-day cat, or the penguin chasing a firefly, trots along the lower balcony. They go behind
+  // its railing and behind the hump of the porch roof in front of it, so only heads and shoulders show above.
+  // Painting pixels: where the run starts and ends, the balcony floor, the top of the rail, and the porch roof's crown.
+  const BALCONY = { x0: 830, x1: 1420, floor: 547, rail: 514, roof: { x: 1020, y: 492, half: 150, drop: 55 } };
+  const RUN_D = HOUSE_D - 0.4, runK = frameH(RUN_D) / 1152;    // painting pixels to world units on the balcony
+  const runnerArt = await Promise.all(['runner-cat.png', 'runner-penguin.png'].map((f) => loadTexture(f, renderer)));
+  const runners = runnerArt.map((tex, k) => {
+    const hPx = 80, wPx = hPx * tex.image.width / tex.image.height;
+    const geo = new THREE.PlaneGeometry(wPx * runK, hPx * runK); geo.translate(0, hPx * runK / 2, 0);   // its origin is its feet
+    const B = BALCONY, R = B.roof, f = (x) => x.toFixed(6);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { map: { value: tex }, fade: { value: 0 }, flip: { value: 1 } },
+      vertexShader: /* glsl */`
+        uniform float flip; varying vec2 vU, vP;
+        void main() {
+          vU = vec2(flip > 0.0 ? uv.x : 1.0 - uv.x, uv.y);
+          vec4 w = modelMatrix * vec4(position, 1.0);
+          vP = vec2(w.x / ${f(runK)} + 1024.0, 576.0 - w.y / ${f(runK)});   // back to painting pixels
+          gl_Position = projectionMatrix * viewMatrix * w;
+        }`,
+      fragmentShader: /* glsl */`
+        uniform sampler2D map; uniform float fade; varying vec2 vU, vP;
+        void main() {
+          float dx = (vP.x - ${R.x}.0) / ${R.half}.0;
+          if (vP.y > min(${B.rail}.0, ${R.y}.0 + ${R.drop}.0 * dx * dx)) discard;   // behind the rail and the porch roof
+          vec4 c = texture2D(map, vU);
+          if (c.a < 0.02) discard;
+          c.rgb *= vec3(0.8, 0.72, 0.66);                         // backlit by the glowing windows, at night
+          c.a *= fade;
+          gl_FragColor = c; ${OUT}
+        }`,
+      transparent: true, depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 2.5; mesh.visible = false; scene.add(mesh);
+    return { mesh, mat, k, speed: k ? 85 : 66 };                  // painting pixels a second: the penguin is in a hurry
+  });
+  const firefly = glowSprite(0xe9ff9e, 30 * runK, 0); firefly.renderOrder = 2.6; firefly.visible = false; scene.add(firefly);
+  const run = { who: null, start: 0, dir: 1, next: 7, turn: 0 };
+  const stepRunners = (t, live) => {
+    if (!live) { runners.forEach((r) => { r.mesh.visible = false; }); firefly.visible = false; run.who = null; run.next = t + 7; return; }
+    const B = BALCONY;
+    if (!run.who && t > run.next) {                               // take turns, and alternate direction
+      run.who = runners[run.turn % 2]; run.dir = run.turn % 4 < 2 ? 1 : -1; run.turn++; run.start = t;
+      run.who.mesh.visible = true; run.who.mat.uniforms.flip.value = run.dir;
+    }
+    const r = run.who; if (!r) return;
+    const dur = (B.x1 - B.x0) / r.speed, e = (t - run.start) / dur;
+    if (e >= 1) { r.mesh.visible = false; firefly.visible = false; run.who = null; run.next = t + 14 + Math.random() * 12; return; }
+    const x = run.dir > 0 ? B.x0 + (B.x1 - B.x0) * e : B.x1 - (B.x1 - B.x0) * e;
+    const step = (t - run.start) * (r.k ? 9 : 7);                 // a little trot: bob on every step, lean into it
+    const p = imgToWorld(x / 2048, (B.floor - Math.abs(Math.sin(step)) * 4) / 1152, RUN_D);
+    r.mesh.position.copy(p); r.mesh.rotation.z = -run.dir * (0.05 + Math.sin(step * 2) * 0.03);
+    const fade = Math.min(1, e / 0.07, (1 - e) / 0.07); r.mat.uniforms.fade.value = fade;
+    firefly.visible = r.k === 1;
+    if (r.k === 1) {                                              // the penguin's firefly, always just out of reach
+      firefly.position.copy(imgToWorld((x + run.dir * (52 + Math.sin(t * 2.3) * 10)) / 2048, (B.floor - 88 + Math.sin(t * 3.1) * 8) / 1152, RUN_D - 0.05));
+      firefly.material.opacity = fade * (0.6 + 0.35 * Math.sin(t * 9) * Math.sin(t * 5.3));
+    }
+  };
 
   // --- Steady glows: window rows, door, stone lanterns, the moon ---------------------------------
   const glows = [
@@ -843,7 +932,9 @@ export async function createScene(canvas, api) {
     const i = Math.min(S.length - 2, Math.max(0, Math.floor(s))), t = Math.min(1, Math.max(0, s - i));
     const e = t * t * (3 - 2 * t), a = S[i], b = S[i + 1];
     const low = (a.low ?? 0) + ((b.low ?? 0) - (a.low ?? 0)) * e;
-    return { u: a.u + (b.u - a.u) * e, v: a.v + (b.v - a.v) * e, z: a.z + (b.z - a.z) * e, side: a.side + (b.side - a.side) * e, low };
+    const off = (a.off ?? 0.22) + ((b.off ?? 0.22) - (a.off ?? 0.22)) * e;   // how far the subject sits from the card's side
+    const nu = (a.nu ?? a.u) + ((b.nu ?? b.u) - (a.nu ?? a.u)) * e;
+    return { u: a.u + (b.u - a.u) * e, nu, v: a.v + (b.v - a.v) * e, z: a.z + (b.z - a.z) * e, side: a.side + (b.side - a.side) * e, low, off };
   };
   const MAP_STOPS = mapStops(api.projects.length);
   const look = new THREE.Vector3();
@@ -855,7 +946,7 @@ export async function createScene(canvas, api) {
     const hFrac = Math.max(Math.min(1, ASPECT / viewAspect) / MARGIN, 0.3 * ASPECT / viewAspect);
     const aw = hFrac * viewAspect / ASPECT / z, ah = hFrac / z;
     // narrow screens stack the card over the scene: most cards sit low, so aim high; a lantern's card sits at the top, so put the lantern low
-    let u = k.u + (wide ? k.side * aw * 0.22 : 0), v = k.v + (wide ? 0 : ah * (0.12 - 0.34 * k.low));
+    let u = wide ? k.u + k.side * aw * k.off : k.nu, v = k.v + (wide ? 0 : ah * (0.12 - 0.34 * k.low));
     const entrance = 1 - smooth(0, 1, api.stop);
     u += (wide ? -0.017 : 0.053) * entrance;
     if (wide) v -= 0.019 * entrance;
@@ -980,6 +1071,7 @@ export async function createScene(canvas, api) {
     const t = api.time; const live = !api.quiet;
     uniforms.time.value = t;
     placeCamera(t);
+    stepRunners(t, live);
 
     // the project lanterns: the one you are walking past lights up; a clicked one lifts away
     const now = performance.now() / 1000;

@@ -243,13 +243,25 @@ html.reading { overflow:hidden; }
 @media (max-width:700px) { .toolkit > div { grid-template-columns:1fr; gap:0; } }
 .ledger .links { margin-top:10px; }
 .about .interests { display:flex; flex-wrap:wrap; justify-content:center; margin:0; padding:0; list-style:none; }
-.about .interests li { position:relative; margin:0; flex:0 0 20%; min-width:0; box-sizing:border-box; padding:13px 5px 4px; text-align:center; }
-.interests li::before { /* this tablet's stretch of the twisted rope; neighbours join into one line */
-  content:''; position:absolute; left:0; right:0; top:8px; height:5px; border-radius:3px; opacity:.9; z-index:1;
-  background:repeating-linear-gradient(115deg,#3f9a93 0 4px,#7fcfc4 4px 6px,#2d7a74 6px 9px); box-shadow:0 2px 3px #0008; }
-.interests li:first-child::before { left:12%; } .interests li:last-child::before { right:12%; }
+/* The tablets hang from one bamboo pole. Each tablet's cord is knotted round the pole where the cord crosses it
+   (13% down the tablet, 55% across, the same on every tablet), so the pole and knots are placed from the tablet's
+   width: --E. The li is a size container so --E can be worked out from its width. */
+.about .interests li { --pt:13px; --pad:5px; --emax:118px; position:relative; margin:0; flex:0 0 20%; min-width:0; box-sizing:border-box; padding:var(--pt) var(--pad) 4px; text-align:center; container-type:inline-size; }
+.interests li::before, .interests li::after {
+  --E:min(var(--emax), 100cqw - 2 * var(--pad)); --ph:calc(var(--E) * .137); --tie:calc(var(--pt) + var(--E) * .129);
+  content:''; position:absolute; pointer-events:none;
+  filter:brightness(.88) saturate(.92) sepia(.08) drop-shadow(0 3px 3px #04061aa0); }
+.interests li::before { /* this tablet's length of the pole; neighbours join into one */
+  --cw:calc(var(--ph) * 2.05); left:0; right:0; z-index:3; height:var(--ph); top:calc(var(--tie) - var(--ph) / 2);
+  background:url(../art/bamboo-mid.png) 0 0 / 100% 100% no-repeat; }
+.interests li::after { /* the cord, wrapped round the pole and knotted */
+  z-index:4; width:calc(var(--ph) * 1.28); height:calc(var(--ph) * 1.49);
+  left:calc(50% + var(--E) * .052 - var(--ph) * .634); top:calc(var(--tie) - var(--ph) * .71);
+  background:url(../art/bamboo-knot.png) 0 0 / 100% 100% no-repeat; }
+.interests li:first-child::before { left:12%; background:url(../art/bamboo-cap-l.png) 0 0 / auto 100% no-repeat, url(../art/bamboo-mid.png) calc(var(--cw) - 1px) 0 / calc(100% - var(--cw) + 1px) 100% no-repeat; }
+.interests li:last-child::before { right:12%; background:url(../art/bamboo-cap-r.png) 100% 0 / auto 100% no-repeat, url(../art/bamboo-mid.png) 0 0 / calc(100% - var(--cw) + 1px) 100% no-repeat; }
 .interests .ema {
-  display:block; width:100%; max-width:118px; height:auto; margin:0 auto; transform-origin:50% 2%;
+  display:block; width:100%; max-width:var(--emax); height:auto; margin:0 auto; transform-origin:55.2% 13.4%;   /* swings from its knot */
   /* lit by the boardwalk lanterns at night, not daylight */
   filter:brightness(.88) saturate(.92) sepia(.08) drop-shadow(0 7px 8px #04061ac0);
   animation:ema-sway calc(3.3s + var(--i) * .55s) cubic-bezier(.45,0,.55,1) calc(var(--i) * -1.35s) infinite alternate;
@@ -326,16 +338,16 @@ html.quiet .receptionist i { opacity:.7; }
   .receptionist { position:relative; left:auto; bottom:auto; --w:min(190px,48vw); margin:-6px auto 0; }
 }
 @media (max-height:780px) and (min-width:701px) {
-  .about .interests li { padding-top:12px; }
-  .interests .ema { max-width:96px; }
+  .about .interests li { --pt:12px; --emax:96px; }
   .interests b { font-size:14px; }
   .interests .why { font-size:12.5px; margin-top:3px; }
 }
 @media (max-width:700px) {
-  .about .interests li { flex-basis:50%; padding-inline:8px; }
-  .interests li:nth-child(odd)::before { left:12%; } .interests li:nth-child(even)::before { right:12%; }
-  .interests li:last-child:nth-child(odd)::before { right:12%; }
-  .interests .ema { max-width:128px; }
+  .about .interests li { flex-basis:50%; --pad:8px; --emax:128px; }
+  /* two tablets to a row, each row its own short pole */
+  .interests li:nth-child(odd)::before { left:12%; right:0; background:url(../art/bamboo-cap-l.png) 0 0 / auto 100% no-repeat, url(../art/bamboo-mid.png) calc(var(--cw) - 1px) 0 / calc(100% - var(--cw) + 1px) 100% no-repeat; }
+  .interests li:nth-child(even)::before { left:0; right:12%; background:url(../art/bamboo-cap-r.png) 100% 0 / auto 100% no-repeat, url(../art/bamboo-mid.png) 0 0 / calc(100% - var(--cw) + 1px) 100% no-repeat; }
+  .interests li:last-child:nth-child(odd)::before { right:12%; background:url(../art/bamboo-cap-l.png) 0 0 / auto 100% no-repeat, url(../art/bamboo-cap-r.png) 100% 0 / auto 100% no-repeat, url(../art/bamboo-mid.png) 50% 0 / calc(100% - 2 * var(--cw) + 2px) 100% no-repeat; }
   .interests .why { font-size:14px; }
   .receptionist { --w:min(170px,46vw); }
 }

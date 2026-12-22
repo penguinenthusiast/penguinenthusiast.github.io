@@ -61,7 +61,7 @@ const TEMPLATE = () => `
     </article>
   </section>
   ${PROJECTS.map((p, i) => `
-  <section class="lantern-stop ${slotSide(i) === 'L' ? 'right' : 'left'}" id="lantern-${p.key}" data-stop>
+  <section class="lantern-stop ${slotSide(i) === 'L' ? 'left' : 'right'}" id="lantern-${p.key}" data-stop>
     <a class="panel lantern-card" href="#/work/${p.key}" data-key="${p.key}" style="--c: ${p.color}">
       <span class="n">Lantern ${pad(i + 1)} · ${p.field}</span>
       <b>${p.title}</b>
