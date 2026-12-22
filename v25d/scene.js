@@ -467,61 +467,139 @@ export async function createScene(canvas, api) {
 
   // --- Balcony runners --------------------------------------------------------------------------------
   // Now and then the bath-day cat, or the penguin chasing a firefly, trots along the lower balcony. They go behind
-  // its railing and behind the hump of the porch roof in front of it, so only heads and shoulders show above.
-  // Painting pixels: where the run starts and ends, the balcony floor, the top of the rail, and the porch roof's crown.
-  const BALCONY = { x0: 830, x1: 1420, floor: 547, rail: 514, roof: { x: 1020, y: 492, half: 150, drop: 55 } };
+  // its railing and behind the ridge and crest of the porch roof in front of it: those are cut out of the painting
+  // itself and laid back over them, so they vanish exactly behind what is painted and show between the rail's posts.
+  // Each arrives out of a soft spirit flame and leaves the same way.
+  // Painting pixels: where the run starts and ends, the balcony floor, the top of the rail, the stretch where the
+  // porch roof's grey-green ridge rises above the rail, and the box the cut-out covers.
+  const BALCONY = { x0: 830, x1: 1420, floor: 547, rail: 509, ridge: [880, 1160, 478], box: [790, 476, 1450, 562] };
   const RUN_D = HOUSE_D - 0.4, runK = frameH(RUN_D) / 1152;    // painting pixels to world units on the balcony
+  const RUN_H = 54;                                             // how tall they stand, in painting pixels
   const runnerArt = await Promise.all(['runner-cat.png', 'runner-penguin.png'].map((f) => loadTexture(f, renderer)));
   const runners = runnerArt.map((tex, k) => {
-    const hPx = 80, wPx = hPx * tex.image.width / tex.image.height;
+    const hPx = RUN_H, wPx = hPx * tex.image.width / tex.image.height;
     const geo = new THREE.PlaneGeometry(wPx * runK, hPx * runK); geo.translate(0, hPx * runK / 2, 0);   // its origin is its feet
-    const B = BALCONY, R = B.roof, f = (x) => x.toFixed(6);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { map: { value: tex }, fade: { value: 0 }, flip: { value: 1 } },
+      uniforms: { map: { value: tex }, fade: { value: 0 }, flip: { value: 1 }, glow: { value: 0 } },
       vertexShader: /* glsl */`
-        uniform float flip; varying vec2 vU, vP;
+        uniform float flip; varying vec2 vU;
         void main() {
           vU = vec2(flip > 0.0 ? uv.x : 1.0 - uv.x, uv.y);
-          vec4 w = modelMatrix * vec4(position, 1.0);
-          vP = vec2(w.x / ${f(runK)} + 1024.0, 576.0 - w.y / ${f(runK)});   // back to painting pixels
-          gl_Position = projectionMatrix * viewMatrix * w;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: /* glsl */`
-        uniform sampler2D map; uniform float fade; varying vec2 vU, vP;
+        uniform sampler2D map; uniform float fade, glow; varying vec2 vU;
         void main() {
-          float dx = (vP.x - ${R.x}.0) / ${R.half}.0;
-          if (vP.y > min(${B.rail}.0, ${R.y}.0 + ${R.drop}.0 * dx * dx)) discard;   // behind the rail and the porch roof
           vec4 c = texture2D(map, vU);
           if (c.a < 0.02) discard;
           c.rgb *= vec3(0.8, 0.72, 0.66);                         // backlit by the glowing windows, at night
+          c.rgb = mix(c.rgb, vec3(0.86, 0.93, 1.0), glow);        // made of light while arriving or leaving
           c.a *= fade;
           gl_FragColor = c; ${OUT}
         }`,
       transparent: true, depthWrite: false,
     });
     const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 2.5; mesh.visible = false; scene.add(mesh);
-    return { mesh, mat, k, speed: k ? 85 : 66 };                  // painting pixels a second: the penguin is in a hurry
+    return { mesh, mat, k, speed: k ? 70 : 54 };                  // painting pixels a second: the penguin is in a hurry
   });
-  const firefly = glowSprite(0xe9ff9e, 30 * runK, 0); firefly.renderOrder = 2.6; firefly.visible = false; scene.add(firefly);
-  const run = { who: null, start: 0, dir: 1, next: 7, turn: 0 };
+  // The railing, the porch roof's ridge and its crest, cut out of the bathhouse painting and drawn again over the
+  // runners, on the bathhouse layer itself so they line up exactly. Lit paper between the rail's posts is left out,
+  // so a runner shows through there. The colours come from the painting, with the same window flicker.
+  {
+    const B = BALCONY, [bx0, by0, bx1, by1] = B.box, bw = bx1 - bx0, bh = by1 - by0;
+    const sw = house.image.width / 2048;                         // the painting file may be stored at another size
+    const c = document.createElement('canvas'); c.width = bw; c.height = bh;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(house.image, bx0 * sw, by0 * sw, bw * sw, bh * sw, 0, 0, bw, bh);
+    const img = g.getImageData(0, 0, bw, bh), d = img.data;
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      const i = (y * bw + x) * 4, r = d[i], gg = d[i + 1], b = d[i + 2], px = bx0 + x, py = by0 + y;
+      const L = 0.3 * r + 0.59 * gg + 0.11 * b;
+      const paper = Math.min(1, Math.max(0, (L - 150) / 40)) * Math.min(1, Math.max(0, (r - b - 40) / 30));
+      const band = Math.min(1, Math.max(0, (py - B.rail + 1) / 2));            // the rail and everything below its top
+      const ridge = px > B.ridge[0] && px < B.ridge[1] && py > B.ridge[2] && gg >= r - 12 && b >= r - 25 && paper < 0.3 ? 1 : 0;
+      const a = (d[i + 3] / 255) * (py >= B.floor - 2 ? 1 : Math.max(band * (1 - paper), ridge));
+      d[i] = d[i + 1] = d[i + 2] = d[i + 3] = Math.round(a * 255);
+    }
+    g.putImageData(img, 0, 0);
+    const matte = new THREE.CanvasTexture(c); matte.colorSpace = THREE.NoColorSpace;
+    const frontMat = new THREE.ShaderMaterial({
+      uniforms: { map: { value: house }, matte: { value: matte }, time: uniforms.time },
+      vertexShader: /* glsl */`varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: /* glsl */`
+        uniform sampler2D map, matte; uniform float time; varying vec2 vU; ${NOISE}
+        void main() {
+          float a = texture2D(matte, vU).r;
+          if (a < 0.01) discard;
+          vec2 i = vec2((${bx0}.0 + vU.x * ${bw}.0) / 2048.0, (${by1}.0 - vU.y * ${bh}.0) / 1152.0);   // painting position
+          vec4 c = texture2D(map, vec2(i.x, 1.0 - i.y));
+          float warm = smoothstep(0.55, 0.85, c.r) * smoothstep(0.38, 0.62, c.g) * (1.0 - smoothstep(0.55, 0.75, c.b));
+          float flick = 0.75 + 0.25 * noise(vec2(i.x * 18.0, time * 1.6)) + 0.1 * sin(time * 7.0 + i.x * 40.0);
+          c.rgb *= 1.0 + warm * (flick - 0.8) * 0.9;
+          c.rgb += warm * vec3(0.25, 0.12, 0.0) * flick * 0.35;
+          gl_FragColor = vec4(c.rgb, a); ${OUT}
+        }`,
+      transparent: true, depthWrite: false,
+    });
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(bw / 2048 * frameW(HOUSE_D), bh / 1152 * frameH(HOUSE_D)), frontMat);
+    front.position.copy(imgToWorld((bx0 + bw / 2) / 2048, (by0 + bh / 2) / 1152, HOUSE_D));
+    front.renderOrder = 2.7; scene.add(front);                    // after the runners, their flame and the firefly
+  }
+  const firefly = glowSprite(0xe9ff9e, 22 * runK, 0); firefly.renderOrder = 2.6; firefly.visible = false; scene.add(firefly);
+  // The spirit flame they arrive out of and leave by: no drawn shape, only soft glows that keep rising, thinning and
+  // fading, over a faint halo and a brighter heart, so it flickers like a real flame.
+  const wisp = { halo: glowSprite(0x6f9cff, 1, 0), heart: glowSprite(0xeaf4ff, 1, 0), bits: [] };
+  for (let i = 0; i < 12; i++) wisp.bits.push(glowSprite(0xc6e0ff, 1, 0));
+  const wispAll = [wisp.halo, ...wisp.bits, wisp.heart];
+  wispAll.forEach((g) => { g.renderOrder = 2.6; g.visible = false; scene.add(g); });
+  const placeWisp = (x, y, size, a, t) => {                      // painting pixels: where its base sits, how big
+    const on = a > 0.01 && size > 0.5; wispAll.forEach((g) => { g.visible = on; }); if (!on) return;
+    const at = (g, px, py, d, o) => { g.position.copy(imgToWorld(px / 2048, py / 1152, RUN_D - 0.05)); g.scale.set(d * runK, d * runK, 1); g.material.opacity = o; };
+    at(wisp.halo, x, y - size * 0.4, size * 4.8, 0.22 * a);
+    wisp.bits.forEach((g, i) => {
+      const f = (t * 1.3 + i / 12) % 1;                            // each rises, thins and fades, then starts again
+      const sway = Math.sin(t * 2.6 + i * 1.7) * size * 0.22 * f + Math.sin(t * 7.1 + i) * size * 0.04;
+      g.material.color.setHex(f < 0.35 ? 0xc8e4ff : 0x6ea0ff);
+      at(g, x + sway, y - f * size * 1.9, size * (1.24 * (1 - f) + 0.24), a * Math.pow(1 - f, 1.4) * 0.42);
+    });
+    at(wisp.heart, x, y - size * 0.15, size, 0.55 * a * (0.85 + 0.15 * Math.sin(t * 11)));
+  };
+  const WISP_IN = 1.5, WISP_OUT = 1.5, WISP_SIZE = 16.5, WISP_LIFT = 0.9;   // seconds, painting pixels, seconds
+  const run = { who: null, start: 0, dir: 1, next: 7, turn: 0, lift: null };
   const stepRunners = (t, live) => {
-    if (!live) { runners.forEach((r) => { r.mesh.visible = false; }); firefly.visible = false; run.who = null; run.next = t + 7; return; }
+    if (!live) { runners.forEach((r) => { r.mesh.visible = false; }); firefly.visible = false; placeWisp(0, 0, 0, 0, t); run.who = null; run.lift = null; run.next = t + 7; return; }
     const B = BALCONY;
+    if (run.lift) {                                               // after a run: the gathered flame lifts away and fades
+      const k = Math.min(1, (t - run.lift.t0) / WISP_LIFT);
+      placeWisp(run.lift.x + Math.sin(k * 3) * 3, B.floor - 20 - smooth(0, 1, k) * 30, WISP_SIZE * (1 - k * 0.65), 1 - smooth(0, 1, k), t);
+      if (k >= 1) run.lift = null;
+    }
     if (!run.who && t > run.next) {                               // take turns, and alternate direction
       run.who = runners[run.turn % 2]; run.dir = run.turn % 4 < 2 ? 1 : -1; run.turn++; run.start = t;
       run.who.mesh.visible = true; run.who.mat.uniforms.flip.value = run.dir;
     }
     const r = run.who; if (!r) return;
     const dur = (B.x1 - B.x0) / r.speed, e = (t - run.start) / dur;
-    if (e >= 1) { r.mesh.visible = false; firefly.visible = false; run.who = null; run.next = t + 14 + Math.random() * 12; return; }
+    if (e >= 1) {
+      r.mesh.visible = false; firefly.visible = false; run.who = null; run.next = t + 14 + Math.random() * 12;
+      run.lift = { t0: t, x: run.dir > 0 ? B.x1 : B.x0 }; return;
+    }
     const x = run.dir > 0 ? B.x0 + (B.x1 - B.x0) * e : B.x1 - (B.x1 - B.x0) * e;
     const step = (t - run.start) * (r.k ? 9 : 7);                 // a little trot: bob on every step, lean into it
-    const p = imgToWorld(x / 2048, (B.floor - Math.abs(Math.sin(step)) * 4) / 1152, RUN_D);
+    const p = imgToWorld(x / 2048, (B.floor - Math.abs(Math.sin(step)) * 3) / 1152, RUN_D);
     r.mesh.position.copy(p); r.mesh.rotation.z = -run.dir * (0.05 + Math.sin(step * 2) * 0.03);
-    const fade = Math.min(1, e / 0.07, (1 - e) / 0.07); r.mat.uniforms.fade.value = fade;
+    // arriving, the flame swells, the runner shows first as a glowing outline and its colour comes up through the
+    // light while the flame fades into it; leaving is the same in reverse
+    const ai = Math.min(1, (t - run.start) / WISP_IN), ao = Math.min(1, Math.max(0, dur - (t - run.start)) / WISP_OUT);
+    const show = Math.min(smooth(0.3, 1, ai), smooth(0.3, 1, ao));
+    const fade = Math.min(1, ai / 0.35, ao / 0.35); r.mat.uniforms.fade.value = fade; r.mat.uniforms.glow.value = (1 - show) * 0.85;
+    const flameIn = ai < 1 ? Math.sin(Math.min(1, ai / 0.4) * Math.PI / 2) * (1 - smooth(0.55, 1, ai)) : 0;
+    const flameOut = ao < 1 ? Math.sin(Math.min(1, (1 - ao) / 0.6) * Math.PI / 2) : 0;
+    const flame = Math.min(1, flameIn + flameOut);
+    if (!run.lift) placeWisp(x, B.floor - 20, WISP_SIZE * flame, flame * 0.95, t);
     firefly.visible = r.k === 1;
     if (r.k === 1) {                                              // the penguin's firefly, always just out of reach
-      firefly.position.copy(imgToWorld((x + run.dir * (52 + Math.sin(t * 2.3) * 10)) / 2048, (B.floor - 88 + Math.sin(t * 3.1) * 8) / 1152, RUN_D - 0.05));
+      firefly.position.copy(imgToWorld((x + run.dir * (36 + Math.sin(t * 2.3) * 8)) / 2048, (B.floor - 62 + Math.sin(t * 3.1) * 6) / 1152, RUN_D - 0.05));
       firefly.material.opacity = fade * (0.6 + 0.35 * Math.sin(t * 9) * Math.sin(t * 5.3));
     }
   };
