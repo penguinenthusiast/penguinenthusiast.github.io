@@ -187,7 +187,7 @@ html.reading { overflow:hidden; }
   .bar { gap:8px; padding-inline:10px; }
   .bar .index-trigger { font-size:13px; }
   .bar .index-trigger .ic,.index-no { display:none; }
-  body.ink .hero .ctas { gap:14px; }
+  body.ink .hero .ctas { gap:12px 14px; flex-wrap:wrap; }   /* the longer first button leaves no room for both on one line */
   body.ink .ctas .btn { font-size:14px; padding-inline:0; }
   body.ink .ctas .btn.primary { padding-inline:12px; }
   .mail { font-size:15px; }

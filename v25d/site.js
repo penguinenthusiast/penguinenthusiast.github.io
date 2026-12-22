@@ -49,8 +49,8 @@ const TEMPLATE = () => `
   <section class="hero" id="top" data-stop>
     <div class="eyebrow"><i></i>Data · AI · Research</div>
     <h1>Micaela<br>Montinola<span class="stamp" aria-hidden="true"><img src="crest.svg" alt=""></span></h1>
-    <p>I love turning data into tools that answer good questions, and making sure the AI actually helps! So far that’s mostly been cancer research and medicine. Next up: wherever the next great question leads.</p>
-    <div class="ctas"><a class="btn primary" href="#work">See the work ${icon('arrow')}</a><a class="btn ghost" href="#contact">Get in touch ${icon('diagonal')}</a></div>
+    <p>Welcome! I follow good questions into data and build tools that answer them. Wander across the lake to see where they’ve led.</p>
+    <div class="ctas"><a class="btn primary" href="#work">Come see what I’ve built ${icon('arrow')}</a><a class="btn ghost" href="#contact">Get in touch ${icon('diagonal')}</a></div>
     <div class="hint"><a href="#work">${icon('down')} Scroll to cross the lake</a><span>Tap a spirit to collect its token; follow a floating light to step inside.</span></div>
   </section>
   <section class="bridge" id="work" data-stop>
@@ -74,8 +74,7 @@ const TEMPLATE = () => `
     <article class="panel">
       <div class="kicker">About me</div>
       <h2>How I work</h2>
-      <p>Hi, I’m Micaela! I build tools that turn data into answers people can check. Biotech and healthcare are where I’ve spent the most time, but I follow interesting questions wherever they lead, including games, media and markets.</p>
-      <p>I set the test before building the model, keep unseen cases for evaluation, and publish the mistakes alongside the results. Sometimes the simplest tool wins.</p>
+      <p>I like knowing <em>why</em> something works, not just that it does. So I write the test first, save some cases the tool never sees until the end, and keep my mistakes on the page. Most of my work so far is in health, and I’d love to bring that same care anywhere a good question needs careful data.</p>
       <div class="ledger">
         <h3 class="ledger-title">Background</h3>
         <dl class="ledger-rows studies">${STUDIES.map(([deg, school, what]) => `
