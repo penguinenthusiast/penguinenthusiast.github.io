@@ -469,10 +469,13 @@ export async function createScene(canvas, api) {
   // Now and then the bath-day cat, or the penguin chasing a firefly, trots along the lower balcony. They go behind
   // its railing and behind the ridge and crest of the porch roof in front of it: those are cut out of the painting
   // itself and laid back over them, so they vanish exactly behind what is painted and show between the rail's posts.
-  // Each arrives out of a soft spirit flame and leaves the same way.
-  // Painting pixels: where the run starts and ends, the balcony floor, the top of the rail, the stretch where the
-  // porch roof's grey-green ridge rises above the rail, and the box the cut-out covers.
-  const BALCONY = { x0: 830, x1: 1420, floor: 547, rail: 509, ridge: [880, 1160, 478], box: [790, 476, 1450, 562] };
+  // Each arrives out of a soft spirit flame and leaves the same way. Behind the porch roof nothing of them would show
+  // but a head, so there they turn into the flame, drift across, and step out again on the far side; and they vanish
+  // before the corner post, where the balcony turns away.
+  // Painting pixels: where the run starts and ends, the stretch they hop over (the porch roof), the balcony floor, the
+  // top of the rail, the stretch where the porch roof's grey-green ridge rises above the rail, and the box the
+  // cut-out covers.
+  const BALCONY = { x0: 830, x1: 1325, hop: [940, 1160], floor: 547, rail: 509, ridge: [880, 1160, 478], box: [790, 476, 1450, 562] };
   const RUN_D = HOUSE_D - 0.4, runK = frameH(RUN_D) / 1152;    // painting pixels to world units on the balcony
   const RUN_H = 54;                                             // how tall they stand, in painting pixels
   const runnerArt = await Promise.all(['runner-cat.png', 'runner-penguin.png'].map((f) => loadTexture(f, renderer)));
@@ -565,42 +568,61 @@ export async function createScene(canvas, api) {
     at(wisp.heart, x, y - size * 0.15, size, 0.55 * a * (0.85 + 0.15 * Math.sin(t * 11)));
   };
   const WISP_IN = 1.5, WISP_OUT = 1.5, WISP_SIZE = 16.5, WISP_LIFT = 0.9;   // seconds, painting pixels, seconds
-  const run = { who: null, start: 0, dir: 1, next: 7, turn: 0, lift: null };
+  const FLAME_UP = 30;                                          // the flame's base above the floor: its core just under the top rail
+  const HOP_T = 1.4, HOP_RISE = 26;                              // seconds to drift over the roof; how high it arcs, so it clears the rail
+  const run = { who: null, start: 0, dir: 1, next: 7, turn: 0, lift: null, legs: null };
+  // A run is three legs, in walking order: trot, hop over the porch roof as a flame, trot.
+  const legsFor = (r, dir) => {
+    const B = BALCONY, legs = [{ a: B.x0, b: B.hop[0] }, { fly: true, a: B.hop[0], b: B.hop[1] }, { a: B.hop[1], b: B.x1 }];
+    legs.forEach((l) => { l.dur = l.fly ? HOP_T : (l.b - l.a) / r.speed; });
+    return dir > 0 ? legs : legs.reverse();
+  };
   const stepRunners = (t, live) => {
     if (!live) { runners.forEach((r) => { r.mesh.visible = false; }); firefly.visible = false; placeWisp(0, 0, 0, 0, t); run.who = null; run.lift = null; run.next = t + 7; return; }
     const B = BALCONY;
     if (run.lift) {                                               // after a run: the gathered flame lifts away and fades
       const k = Math.min(1, (t - run.lift.t0) / WISP_LIFT);
-      placeWisp(run.lift.x + Math.sin(k * 3) * 3, B.floor - 20 - smooth(0, 1, k) * 30, WISP_SIZE * (1 - k * 0.65), 1 - smooth(0, 1, k), t);
+      placeWisp(run.lift.x + Math.sin(k * 3) * 3, B.floor - FLAME_UP - smooth(0, 1, k) * 30, WISP_SIZE * (1 - k * 0.65), 1 - smooth(0, 1, k), t);
       if (k >= 1) run.lift = null;
     }
     if (!run.who && t > run.next) {                               // take turns, and alternate direction
       run.who = runners[run.turn % 2]; run.dir = run.turn % 4 < 2 ? 1 : -1; run.turn++; run.start = t;
-      run.who.mesh.visible = true; run.who.mat.uniforms.flip.value = run.dir;
+      run.legs = legsFor(run.who, run.dir); run.who.mat.uniforms.flip.value = run.dir;
     }
     const r = run.who; if (!r) return;
-    const dur = (B.x1 - B.x0) / r.speed, e = (t - run.start) / dur;
-    if (e >= 1) {
+    let tr = t - run.start, n = 0;                                // which leg, and how far into it
+    while (n < run.legs.length && tr >= run.legs[n].dur) { tr -= run.legs[n].dur; n++; }
+    if (n >= run.legs.length) {
       r.mesh.visible = false; firefly.visible = false; run.who = null; run.next = t + 14 + Math.random() * 12;
       run.lift = { t0: t, x: run.dir > 0 ? B.x1 : B.x0 }; return;
     }
-    const x = run.dir > 0 ? B.x0 + (B.x1 - B.x0) * e : B.x1 - (B.x1 - B.x0) * e;
-    const step = (t - run.start) * (r.k ? 9 : 7);                 // a little trot: bob on every step, lean into it
-    const p = imgToWorld(x / 2048, (B.floor - Math.abs(Math.sin(step)) * 3) / 1152, RUN_D);
-    r.mesh.position.copy(p); r.mesh.rotation.z = -run.dir * (0.05 + Math.sin(step * 2) * 0.03);
-    // arriving, the flame swells, the runner shows first as a glowing outline and its colour comes up through the
-    // light while the flame fades into it; leaving is the same in reverse
-    const ai = Math.min(1, (t - run.start) / WISP_IN), ao = Math.min(1, Math.max(0, dur - (t - run.start)) / WISP_OUT);
-    const show = Math.min(smooth(0.3, 1, ai), smooth(0.3, 1, ao));
-    const fade = Math.min(1, ai / 0.35, ao / 0.35); r.mat.uniforms.fade.value = fade; r.mat.uniforms.glow.value = (1 - show) * 0.85;
-    const flameIn = ai < 1 ? Math.sin(Math.min(1, ai / 0.4) * Math.PI / 2) * (1 - smooth(0.55, 1, ai)) : 0;
-    const flameOut = ao < 1 ? Math.sin(Math.min(1, (1 - ao) / 0.6) * Math.PI / 2) : 0;
-    const flame = Math.min(1, flameIn + flameOut);
-    if (!run.lift) placeWisp(x, B.floor - 20, WISP_SIZE * flame, flame * 0.95, t);
+    const l = run.legs[n], e = tr / l.dur, x = run.dir > 0 ? l.a + (l.b - l.a) * e : l.b - (l.b - l.a) * e;
+    let fade = 1;
+    if (l.fly) {                                                  // over the porch roof: only the flame, in a low arc
+      r.mesh.visible = false;
+      const rise = smooth(0, 0.25, e) * (1 - smooth(0.75, 1, e));  // up quickly, across high, down only at the far side
+      placeWisp(x, B.floor - FLAME_UP - rise * HOP_RISE, WISP_SIZE, 0.95, t);
+    } else {
+      r.mesh.visible = true;
+      const step = (t - run.start) * (r.k ? 9 : 7);               // a little trot: bob on every step, lean into it
+      const p = imgToWorld(x / 2048, (B.floor - Math.abs(Math.sin(step)) * 3) / 1152, RUN_D);
+      r.mesh.position.copy(p); r.mesh.rotation.z = -run.dir * (0.05 + Math.sin(step * 2) * 0.03);
+      // stepping out, the flame swells (or is already there, after a hop), the runner shows first as a glowing
+      // outline and its colour comes up through the light while the flame fades into it; going is the same reversed
+      const inT = Math.min(WISP_IN, l.dur * 0.45), outT = Math.min(WISP_OUT, l.dur * 0.45);
+      const ai = Math.min(1, tr / inT), ao = Math.min(1, Math.max(0, l.dur - tr) / outT);
+      const show = Math.min(smooth(0.3, 1, ai), smooth(0.3, 1, ao));
+      fade = Math.min(1, ai / 0.35, ao / 0.35); r.mat.uniforms.fade.value = fade; r.mat.uniforms.glow.value = (1 - show) * 0.85;
+      const ramp = n === 0 ? Math.sin(Math.min(1, ai / 0.4) * Math.PI / 2) : 1;
+      const flameIn = ai < 1 ? ramp * (1 - smooth(0.55, 1, ai)) : 0;
+      const flameOut = ao < 1 ? Math.sin(Math.min(1, (1 - ao) / 0.6) * Math.PI / 2) : 0;
+      const flame = Math.min(1, flameIn + flameOut);
+      if (!run.lift) placeWisp(x, B.floor - FLAME_UP, WISP_SIZE * flame, flame * 0.95, t);
+    }
     firefly.visible = r.k === 1;
     if (r.k === 1) {                                              // the penguin's firefly, always just out of reach
       firefly.position.copy(imgToWorld((x + run.dir * (36 + Math.sin(t * 2.3) * 8)) / 2048, (B.floor - 62 + Math.sin(t * 3.1) * 6) / 1152, RUN_D - 0.05));
-      firefly.material.opacity = fade * (0.6 + 0.35 * Math.sin(t * 9) * Math.sin(t * 5.3));
+      firefly.material.opacity = Math.max(fade, l.fly ? 1 : 0) * (0.6 + 0.35 * Math.sin(t * 9) * Math.sin(t * 5.3));
     }
   };
 
