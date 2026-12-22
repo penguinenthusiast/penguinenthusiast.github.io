@@ -469,13 +469,18 @@ export async function createScene(canvas, api) {
   // Now and then the bath-day cat, or the penguin chasing a firefly, trots along the lower balcony. They go behind
   // its railing and behind the ridge and crest of the porch roof in front of it: those are cut out of the painting
   // itself and laid back over them, so they vanish exactly behind what is painted and show between the rail's posts.
-  // Each arrives out of a soft spirit flame and leaves the same way. Behind the porch roof nothing of them would show
-  // but a head, so there they turn into the flame, drift across, and step out again on the far side; and they vanish
-  // before the corner post, where the balcony turns away.
-  // Painting pixels: where the run starts and ends, the stretch they hop over (the porch roof), the balcony floor, the
-  // top of the rail, the stretch where the porch roof's grey-green ridge rises above the rail, and the box the
-  // cut-out covers.
-  const BALCONY = { x0: 830, x1: 1325, hop: [940, 1160], floor: 547, rail: 509, ridge: [880, 1160, 478], box: [790, 476, 1450, 562] };
+  // Each arrives out of a soft spirit flame and leaves the same way. They walk on behind the porch roof until just
+  // before its peak, then turn into the flame, drift over it, and step out again past the roof on the far side; and
+  // they vanish before the corner post, where the balcony turns away.
+  // Painting pixels: where the run starts and ends, the balcony floor, the top of the rail, the stretch where the
+  // porch roof's grey-green ridge rises above the rail, and the box the cut-out covers. The hop: where they take off
+  // going right (just short of the crest at the peak, x 1005-1030: they are 55 wide, so their nose
+  // stops before it rather than their head being sliced by it) and where they land, past the roof; going left, the same
+  // from the other side.
+  // The real floor (547) is hidden behind the railing's solid lower panel, and standing on it only their heads
+  // would clear the top rail; so they walk on a line just behind the railing's lower bar (walk, 529), where their
+  // feet are still hidden but head and body show above the rail as one.
+  const BALCONY = { x0: 830, x1: 1325, hopRight: [975, 1160], hopLeft: [940, 1060], floor: 547, walk: 529, rail: 509, ridge: [880, 1160, 478], box: [790, 476, 1450, 562] };
   const RUN_D = HOUSE_D - 0.4, runK = frameH(RUN_D) / 1152;    // painting pixels to world units on the balcony
   const RUN_H = 54;                                             // how tall they stand, in painting pixels
   const runnerArt = await Promise.all(['runner-cat.png', 'runner-penguin.png'].map((f) => loadTexture(f, renderer)));
@@ -568,13 +573,14 @@ export async function createScene(canvas, api) {
     at(wisp.heart, x, y - size * 0.15, size, 0.55 * a * (0.85 + 0.15 * Math.sin(t * 11)));
   };
   const WISP_IN = 1.5, WISP_OUT = 1.5, WISP_SIZE = 16.5, WISP_LIFT = 0.9;   // seconds, painting pixels, seconds
-  const FLAME_UP = 30;                                          // the flame's base above the floor: its core just under the top rail
-  const HOP_T = 1.4, HOP_RISE = 26;                              // seconds to drift over the roof; how high it arcs, so it clears the rail
+  const FLAME_UP = 12;                                          // the flame's base above the walking line: its core just under the top rail
+  const HOP_V = 125, HOP_RISE = 26;                              // painting pixels a second over the roof; how high it arcs, so it clears the rail
   const run = { who: null, start: 0, dir: 1, next: 7, turn: 0, lift: null, legs: null };
   // A run is three legs, in walking order: trot, hop over the porch roof as a flame, trot.
   const legsFor = (r, dir) => {
-    const B = BALCONY, legs = [{ a: B.x0, b: B.hop[0] }, { fly: true, a: B.hop[0], b: B.hop[1] }, { a: B.hop[1], b: B.x1 }];
-    legs.forEach((l) => { l.dur = l.fly ? HOP_T : (l.b - l.a) / r.speed; });
+    const B = BALCONY, hop = dir > 0 ? B.hopRight : B.hopLeft;
+    const legs = [{ a: B.x0, b: hop[0] }, { fly: true, a: hop[0], b: hop[1] }, { a: hop[1], b: B.x1 }];
+    legs.forEach((l) => { l.dur = l.fly ? Math.max(1, (l.b - l.a) / HOP_V) : (l.b - l.a) / r.speed; });
     return dir > 0 ? legs : legs.reverse();
   };
   const stepRunners = (t, live) => {
@@ -582,7 +588,7 @@ export async function createScene(canvas, api) {
     const B = BALCONY;
     if (run.lift) {                                               // after a run: the gathered flame lifts away and fades
       const k = Math.min(1, (t - run.lift.t0) / WISP_LIFT);
-      placeWisp(run.lift.x + Math.sin(k * 3) * 3, B.floor - FLAME_UP - smooth(0, 1, k) * 30, WISP_SIZE * (1 - k * 0.65), 1 - smooth(0, 1, k), t);
+      placeWisp(run.lift.x + Math.sin(k * 3) * 3, B.walk - FLAME_UP - smooth(0, 1, k) * 30, WISP_SIZE * (1 - k * 0.65), 1 - smooth(0, 1, k), t);
       if (k >= 1) run.lift = null;
     }
     if (!run.who && t > run.next) {                               // take turns, and alternate direction
@@ -601,11 +607,11 @@ export async function createScene(canvas, api) {
     if (l.fly) {                                                  // over the porch roof: only the flame, in a low arc
       r.mesh.visible = false;
       const rise = smooth(0, 0.25, e) * (1 - smooth(0.75, 1, e));  // up quickly, across high, down only at the far side
-      placeWisp(x, B.floor - FLAME_UP - rise * HOP_RISE, WISP_SIZE, 0.95, t);
+      placeWisp(x, B.walk - FLAME_UP - rise * HOP_RISE, WISP_SIZE, 0.95, t);
     } else {
       r.mesh.visible = true;
       const step = (t - run.start) * (r.k ? 9 : 7);               // a little trot: bob on every step, lean into it
-      const p = imgToWorld(x / 2048, (B.floor - Math.abs(Math.sin(step)) * 3) / 1152, RUN_D);
+      const p = imgToWorld(x / 2048, (B.walk - Math.abs(Math.sin(step)) * 3) / 1152, RUN_D);
       r.mesh.position.copy(p); r.mesh.rotation.z = -run.dir * (0.05 + Math.sin(step * 2) * 0.03);
       // stepping out, the flame swells (or is already there, after a hop), the runner shows first as a glowing
       // outline and its colour comes up through the light while the flame fades into it; going is the same reversed
@@ -617,11 +623,11 @@ export async function createScene(canvas, api) {
       const flameIn = ai < 1 ? ramp * (1 - smooth(0.55, 1, ai)) : 0;
       const flameOut = ao < 1 ? Math.sin(Math.min(1, (1 - ao) / 0.6) * Math.PI / 2) : 0;
       const flame = Math.min(1, flameIn + flameOut);
-      if (!run.lift) placeWisp(x, B.floor - FLAME_UP, WISP_SIZE * flame, flame * 0.95, t);
+      if (!run.lift) placeWisp(x, B.walk - FLAME_UP, WISP_SIZE * flame, flame * 0.95, t);
     }
     firefly.visible = r.k === 1;
     if (r.k === 1) {                                              // the penguin's firefly, always just out of reach
-      firefly.position.copy(imgToWorld((x + run.dir * (36 + Math.sin(t * 2.3) * 8)) / 2048, (B.floor - 62 + Math.sin(t * 3.1) * 6) / 1152, RUN_D - 0.05));
+      firefly.position.copy(imgToWorld((x + run.dir * (36 + Math.sin(t * 2.3) * 8)) / 2048, (B.walk - 58 + Math.sin(t * 3.1) * 6) / 1152, RUN_D - 0.05));
       firefly.material.opacity = Math.max(fade, l.fly ? 1 : 0) * (0.6 + 0.35 * Math.sin(t * 9) * Math.sin(t * 5.3));
     }
   };
