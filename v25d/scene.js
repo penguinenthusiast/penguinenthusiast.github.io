@@ -30,7 +30,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 const HOOK_POST = { file: 'hook-post.png', w: 229, h: 777, foot: [27, 750], hook: [151, 77], lamp: [[145, 76, 161, 112], [72, 112, 229, 320]] };
 // where each post stands (painting fraction, v from the top), its size against the painting's pixels, its depth
 const LANTERNS = [
-  { foot: [196 / 2048, 1190 / 1152], scale: 0.98, depth: 14.9 },
+  { foot: [92 / 2048, 1190 / 1152], scale: 0.98, depth: 14.9 },     // far enough left that its lantern clears the kappa
   { foot: [593 / 2048, 952 / 1152], scale: 0.62, depth: 23.2 },
 ];
 
@@ -971,7 +971,7 @@ export async function createScene(canvas, api) {
   // w: its width as a share of the painting's. The heron's art holds two poses side by side, standing and fishing.
   const CRITTERS = {
     heron: { file: 'critter-heron.png', u: 0.862, v: 0.655, w: 0.07, frames: 2, foot: 0.328 },
-    frog:  { file: 'critter-frog.png',  u: 0.245, v: 0.705, w: 0.04, foot: 0.5 },   // left shore, below the Cohort Atlas card's link
+    frog:  { file: 'critter-frog.png',  u: 0.64,  v: 0.775, w: 0.04, foot: 0.5 },   // open water right of the bridge, clear of the opening text
     ducks: { file: 'critter-ducks.png', u: 0.30,  v: 0.648, w: 0.048, foot: 0.5 },
   };
   const critterTex = await Promise.all(Object.values(CRITTERS).map((c) => loadTexture(c.file, renderer)));

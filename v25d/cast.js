@@ -17,7 +17,7 @@ export const CAST = {
   kappa:   { file: 'kappa.png',   u: 0.12,  v: 0.775, w: 0.10, mode: MODES.water, waterline: 0.3, blinkRect: [0.309, 0.609, 0.616, 0.691], parts: [
     { at: [0.5, 0.07], r: [0.2, 0.08], pivot: [0.5, 0.15], amp: 0.1, speed: 1.3 },                // leaves round the plate
     { at: [0.5, 0.62], r: [0.13, 0.1], amp: 0.025, speed: 2.2, kind: 'bounce' } ] },              // the snack it holds
-  yuzu:    { file: 'yuzu.png',    u: 0.232, v: 0.765, w: 0.115, mode: MODES.water, waterline: 0.40, sink: true, blinkRect: [0.309, 0.309, 0.691, 0.566], parts: [
+  yuzu:    { file: 'yuzu.png',    u: 0.19,  v: 0.79,  w: 0.115, mode: MODES.water, waterline: 0.40, sink: true, blinkRect: [0.309, 0.309, 0.691, 0.566], parts: [
     { at: [0.55, 0.33], r: [0.15, 0.15], amp: 0.045, speed: 3.0, kind: 'bounce' },
     { at: [0.3, 0.6], r: [0.15, 0.14], amp: 0.035, speed: 2.6, phase: 1.2, kind: 'bounce' },
     { at: [0.68, 0.62], r: [0.15, 0.14], amp: 0.035, speed: 2.8, phase: 2.4, kind: 'bounce' },
